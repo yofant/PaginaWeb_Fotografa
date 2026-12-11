@@ -96,6 +96,17 @@
       const textoOriginal = btn.textContent;
       btn.textContent = 'Subiendo...';
       btn.disabled = true;
+      const metadatos = {
+        titulo: document.getElementById('titulo').value.trim(),
+        descripcion: document.getElementById('descripcion').value.trim(),
+        color_predominante: document.getElementById('color').value.trim(),
+        numero_moto: document.getElementById('numero_moto').value.trim(),
+        numero_piloto: document.getElementById('numero_piloto').value.trim(),
+        fecha_foto: document.getElementById('fecha_foto').value,
+        evento_id: document.getElementById('evento_id').value,
+        subcarpeta_id: document.getElementById('subcarpeta_id').value,
+        precio: document.getElementById('precio').value || 0
+      };
 
       let exitosas = 0;
       let fallidas = 0;
@@ -104,21 +115,19 @@
       for (const archivo of archivosSeleccionados) {
         const formData = new FormData();
         formData.append('foto', archivo);
-        formData.append('titulo', document.getElementById('titulo').value || archivo.name);
-        formData.append('descripcion', document.getElementById('descripcion').value || '');
-        formData.append('color_predominante', document.getElementById('color').value || '');
-        formData.append('numero_moto', document.getElementById('numero_moto').value || '');
-        formData.append('numero_piloto', document.getElementById('numero_piloto').value || '');
-        formData.append('fecha_foto', document.getElementById('fecha_foto').value || '');
-        const eventoVal = document.getElementById('evento_id').value;
-        if (eventoVal) {
-          formData.append('evento_id', eventoVal);
+        formData.append('titulo', metadatos.titulo || archivo.name);
+        formData.append('descripcion', metadatos.descripcion);
+        formData.append('color_predominante', metadatos.color_predominante);
+        formData.append('numero_moto', metadatos.numero_moto);
+        formData.append('numero_piloto', metadatos.numero_piloto);
+        formData.append('fecha_foto', metadatos.fecha_foto);
+        if (metadatos.evento_id) {
+          formData.append('evento_id', metadatos.evento_id);
         }
-        const subcarpetaVal = document.getElementById('subcarpeta_id').value;
-        if (subcarpetaVal) {
-          formData.append('subcarpeta_id', subcarpetaVal);
+        if (metadatos.subcarpeta_id) {
+          formData.append('subcarpeta_id', metadatos.subcarpeta_id);
         }
-        formData.append('precio', document.getElementById('precio').value || 0);
+        formData.append('precio', metadatos.precio);
         formData.append('csrf_token', csrfToken);
 
         try {
@@ -159,40 +168,45 @@
         ? ` Detalle: ${errores[0]}${errores.length > 1 ? ` (y ${errores.length - 1} más)` : ''}`
         : '';
       let mensajeExito = `Subida completada: ${exitosas} exitosa(s), ${fallidas} fallida(s).${detalleError}`;
+      const paramsGaleria = new URLSearchParams();
 
       if (exitosas > 0) {
+        if (metadatos.color_predominante) paramsGaleria.set('color_predominante', metadatos.color_predominante);
+        if (metadatos.numero_moto) paramsGaleria.set('numero_moto', metadatos.numero_moto);
+        if (metadatos.numero_piloto) paramsGaleria.set('numero_piloto', metadatos.numero_piloto);
+        if (metadatos.fecha_foto) paramsGaleria.set('fecha_foto', metadatos.fecha_foto);
+        if (metadatos.evento_id) paramsGaleria.set('evento_id', metadatos.evento_id);
+        if (metadatos.subcarpeta_id) paramsGaleria.set('subcarpeta_id', metadatos.subcarpeta_id);
+        if (metadatos.titulo) paramsGaleria.set('texto', metadatos.titulo);
+
         archivosSeleccionados = [];
         renderizarPrevisualizaciones();
         formSubida.reset();
+        document.getElementById('evento_id').dispatchEvent(new Event('change'));
         inputArchivo.value = '';
-
-        // Construir enlace a galería con filtros de la foto subida (motos similares)
-        const color = document.getElementById('color').value;
-        const numeroMoto = document.getElementById('numero_moto').value;
-        const numeroPiloto = document.getElementById('numero_piloto').value;
-        const eventoId = document.getElementById('evento_id').value;
-
-        const params = new URLSearchParams();
-        if (color) params.append('color', color);
-        if (numeroMoto) params.append('numero_moto', numeroMoto);
-        if (numeroPiloto) params.append('numero_piloto', numeroPiloto);
-        if (eventoId) params.append('evento', eventoId);
-
-        if (params.toString()) {
-          mensajeExito += ' <a href="galeria.php?' + params.toString() + '" class="btn btn--primary" style="margin-left:var(--space-3); font-size:0.9rem; padding:var(--space-2) var(--space-5);">Ver motos similares en la galería</a>';
-        }
       }
 
       mostrarMensaje(
         mensajeExito,
-        exitosas > 0 ? 'exito' : 'error'
+        exitosas > 0 ? 'exito' : 'error',
+        exitosas > 0 && paramsGaleria.toString()
+          ? 'galeria.php?' + paramsGaleria.toString()
+          : ''
       );
     });
   }
 
-  function mostrarMensaje(texto, tipo) {
+  function mostrarMensaje(texto, tipo, urlGaleria = '') {
     if (!mensajeSubida) return;
     mensajeSubida.textContent = texto;
+    if (urlGaleria) {
+      const enlace = document.createElement('a');
+      enlace.href = urlGaleria;
+      enlace.className = 'btn btn--primary';
+      enlace.style.marginLeft = 'var(--space-3)';
+      enlace.textContent = 'Ver fotos con estos filtros';
+      mensajeSubida.appendChild(enlace);
+    }
     mensajeSubida.className = 'alerta alerta-' + tipo;
     mensajeSubida.style.display = 'block';
     setTimeout(() => { mensajeSubida.style.display = 'none'; }, 6000);
@@ -205,7 +219,7 @@
     try {
       const resp = await fetch('php/get_events.php', { credentials: 'same-origin' });
       const datos = await resp.json();
-      if (datos.exito) {
+      if (resp.ok && datos.exito) {
         datos.eventos.forEach((e) => {
           const op = document.createElement('option');
           op.value = e.id;
@@ -217,12 +231,53 @@
         const eventoId = params.get('evento_id');
         if (eventoId) {
           select.value = eventoId;
-          // Disparar evento change para cargar subcarpetas
-          select.dispatchEvent(new Event('change'));
+          await cargarSubcarpetas(eventoId, params.get('subcarpeta_id') || '');
         }
+      } else {
+        throw new Error(datos.mensaje || 'No se pudieron cargar los eventos.');
       }
     } catch (err) {
-      console.error(err);
+      console.error('Error cargando eventos:', err);
+      mostrarMensaje(err.message || 'No se pudieron cargar los eventos.', 'error');
+    }
+  }
+
+  async function cargarSubcarpetas(eventoId, subcarpetaInicial = '') {
+    if (!selectSubcarpeta) return;
+    selectSubcarpeta.disabled = true;
+
+    if (!eventoId) {
+      selectSubcarpeta.innerHTML = '<option value="">Primero selecciona un evento</option>';
+      return;
+    }
+
+    selectSubcarpeta.innerHTML = '<option value="">Cargando subcarpetas...</option>';
+    try {
+      const resp = await fetch('php/get_subcarpetas.php?evento_id=' + encodeURIComponent(eventoId), {
+        credentials: 'same-origin'
+      });
+      const datos = await resp.json();
+      if (!resp.ok || !datos.exito) {
+        throw new Error(datos.mensaje || 'No se pudieron cargar las subcarpetas.');
+      }
+
+      if (datos.subcarpetas && datos.subcarpetas.length > 0) {
+        selectSubcarpeta.innerHTML = '<option value="">Sin subcarpeta</option>';
+        datos.subcarpetas.forEach((subcarpeta) => {
+          const opcion = document.createElement('option');
+          opcion.value = subcarpeta.id;
+          opcion.textContent = subcarpeta.nombre;
+          selectSubcarpeta.appendChild(opcion);
+        });
+        selectSubcarpeta.disabled = false;
+        if (subcarpetaInicial) selectSubcarpeta.value = subcarpetaInicial;
+      } else {
+        selectSubcarpeta.innerHTML = '<option value="">Sin subcarpeta (no hay creadas)</option>';
+      }
+    } catch (err) {
+      console.error('Error cargando subcarpetas:', err);
+      selectSubcarpeta.innerHTML = '<option value="">Error al cargar subcarpetas</option>';
+      mostrarMensaje(err.message || 'No se pudieron cargar las subcarpetas.', 'error');
     }
   }
 
@@ -232,37 +287,7 @@
 
   if (selectEvento && selectSubcarpeta) {
     selectEvento.addEventListener('change', async function() {
-      const eventoId = this.value;
-      selectSubcarpeta.disabled = true;
-      selectSubcarpeta.innerHTML = '<option value="">Cargando subcarpetas...</option>';
-
-      if (!eventoId) {
-        selectSubcarpeta.innerHTML = '<option value="">Primero selecciona un evento</option>';
-        return;
-      }
-
-      try {
-        const resp = await fetch('php/get_subcarpetas.php?evento_id=' + eventoId, { credentials: 'same-origin' });
-        const datos = await resp.json();
-
-        if (datos.exito && datos.subcarpetas && datos.subcarpetas.length > 0) {
-          selectSubcarpeta.innerHTML = '<option value="">Sin subcarpeta</option>';
-          datos.subcarpetas.forEach((sub) => {
-            const op = document.createElement('option');
-            op.value = sub.id;
-            op.textContent = sub.nombre;
-            selectSubcarpeta.appendChild(op);
-          });
-          selectSubcarpeta.disabled = false;
-        } else {
-          selectSubcarpeta.innerHTML = '<option value="">Sin subcarpeta (no hay creadas)</option>';
-          selectSubcarpeta.disabled = true;
-        }
-      } catch (err) {
-        console.error('Error cargando subcarpetas:', err);
-        selectSubcarpeta.innerHTML = '<option value="">Error al cargar subcarpetas</option>';
-        selectSubcarpeta.disabled = true;
-      }
+      await cargarSubcarpetas(this.value);
     });
   }
 

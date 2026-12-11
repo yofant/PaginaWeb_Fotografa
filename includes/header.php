@@ -1,6 +1,7 @@
 <?php
 require_once __DIR__ . '/../php/config.php';
 $autenticado = !empty($_SESSION['usuario_id']);
+$esFotografa = $autenticado && in_array($_SESSION['usuario_rol'] ?? '', ['fotografa', 'admin'], true);
 $nombre_usuario = $_SESSION['usuario_nombre'] ?? null;
 
 // Evitar caché del navegador para que los cambios se reflejen inmediatamente
@@ -12,7 +13,7 @@ header('Expires: 0');
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0a0a0a">
   <title><?php echo isset($titulo_pagina) ? htmlspecialchars($titulo_pagina) : 'JENI HDZ'; ?> - Fotografía Moto Velocidad</title>
   <meta name="description" content="<?php echo isset($meta_descripcion) ? htmlspecialchars($meta_descripcion) : 'JENI HDZ - Fotógrafa especializada en moto velocidad. Galería, paquetes y contacto.'; ?>">
@@ -35,8 +36,8 @@ header('Expires: 0');
   <!-- Favicon (SVG inline) -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏍️</text></svg>">
   <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏍️</text></svg>">
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/style.css?v=3">
+  <link rel="stylesheet" href="css/responsive.css?v=2">
   <noscript><div class="alerta alerta-error">JavaScript es requerido para usar esta página.</div></noscript>
   <!-- Google Analytics (reemplazar G-XXXXXXXXXX con tu ID real) -->
   <!-- <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
@@ -100,46 +101,48 @@ header('Expires: 0');
     </div>
   </header>
 
-  <!-- Carrito flotante -->
-  <div class="carrito-fijo" id="btnCarrito" title="Ver carrito">
-    <span class="carrito-icono">🛒</span>
-    <span class="carrito-contador" id="contadorCarrito">0</span>
-  </div>
+  <?php if (!$esFotografa): ?>
+    <!-- Carrito flotante -->
+    <button type="button" class="carrito-fijo" id="btnCarrito" title="Ver carrito" aria-label="Abrir carrito" aria-controls="panelCarrito" aria-expanded="false">
+      <span class="carrito-icono">🛒</span>
+      <span class="carrito-contador" id="contadorCarrito">0</span>
+    </button>
 
-  <!-- Panel carrito -->
-  <div class="panel-carrito" id="panelCarrito">
-    <div class="panel-header">
-      <h3>Tu selección</h3>
-      <button class="cerrar-panel" id="cerrarCarrito">&times;</button>
-    </div>
-    <div class="lista-carrito" id="listaCarrito">
-      <p style="color:var(--color-text-muted); text-align:center;">No hay fotos seleccionadas</p>
-    </div>
-    <div class="panel-footer">
-      <div class="total-carrito">
-        <span>Total:</span>
-        <span id="totalCarrito">COP $0</span>
+    <!-- Panel carrito -->
+    <div class="panel-carrito" id="panelCarrito" role="dialog" aria-modal="true" aria-labelledby="tituloCarrito" aria-hidden="true">
+      <div class="panel-header">
+        <h3 id="tituloCarrito">Tu selección</h3>
+        <button type="button" class="cerrar-panel" id="cerrarCarrito" aria-label="Cerrar carrito">&times;</button>
       </div>
-      <button class="btn-whatsapp" id="btnWhatsApp">
-        <span>💬</span> Finalizar en WhatsApp
-      </button>
-      <form id="formFinalizarCompra" hidden>
-        <div class="form-group">
-          <label for="nombreCliente">Nombre</label>
-          <input type="text" id="nombreCliente" name="nombre" required autocomplete="name">
+      <div class="lista-carrito" id="listaCarrito">
+        <p style="color:var(--color-text-muted); text-align:center;">No hay fotos seleccionadas</p>
+      </div>
+      <div class="panel-footer">
+        <div class="total-carrito">
+          <span>Total:</span>
+          <span id="totalCarrito">COP $0</span>
         </div>
-        <div class="form-group">
-          <label for="emailCliente">Correo electrónico (opcional)</label>
-          <input type="email" id="emailCliente" name="email" autocomplete="email">
-        </div>
-        <div class="form-group">
-          <label for="whatsappCliente">Número de WhatsApp</label>
-          <input type="tel" id="whatsappCliente" name="whatsapp" required autocomplete="tel">
-        </div>
-        <p id="errorFinalizarCompra" class="alerta alerta-error" role="alert" hidden></p>
-        <button type="submit" class="btn-whatsapp">Continuar a WhatsApp</button>
-      </form>
+        <button type="button" class="btn-whatsapp" id="btnWhatsApp" aria-expanded="false" aria-controls="formFinalizarCompra">
+          <span>💬</span> Finalizar en WhatsApp
+        </button>
+        <p id="errorFinalizarCompra" class="alerta alerta-error" role="alert" aria-live="polite" hidden></p>
+        <form id="formFinalizarCompra" hidden>
+          <div class="form-group">
+            <label for="nombreCliente">Nombre</label>
+            <input type="text" id="nombreCliente" name="nombre" required autocomplete="name">
+          </div>
+          <div class="form-group">
+            <label for="emailCliente">Correo electrónico (opcional)</label>
+            <input type="email" id="emailCliente" name="email" autocomplete="email">
+          </div>
+          <div class="form-group">
+            <label for="whatsappCliente">Número de WhatsApp</label>
+            <input type="tel" id="whatsappCliente" name="whatsapp" required autocomplete="tel" inputmode="tel" pattern="[0-9()+ -]{7,24}" maxlength="24">
+          </div>
+          <button type="submit" class="btn-whatsapp">Continuar a WhatsApp</button>
+        </form>
+      </div>
     </div>
-  </div>
+  <?php endif; ?>
 
   <main id="contenido-principal">

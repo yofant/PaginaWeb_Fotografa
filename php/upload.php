@@ -62,12 +62,18 @@ try {
         }
     }
     if ($subcarpeta_id !== null) {
-        $stmtSub = $pdo->prepare("SELECT id FROM subcarpetas WHERE id = ? LIMIT 1");
-        $stmtSub->execute([$subcarpeta_id]);
+        if ($evento_id === null) {
+            ob_clean();
+            http_response_code(400);
+            echo json_encode(['exito' => false, 'mensaje' => 'Selecciona el evento de la subcarpeta.']);
+            exit;
+        }
+        $stmtSub = $pdo->prepare("SELECT id FROM subcarpetas WHERE id = ? AND evento_id = ? AND activo = 1 LIMIT 1");
+        $stmtSub->execute([$subcarpeta_id, $evento_id]);
         if (!$stmtSub->fetch()) {
             ob_clean();
             http_response_code(400);
-            echo json_encode(['exito' => false, 'mensaje' => 'La subcarpeta seleccionada no existe.']);
+            echo json_encode(['exito' => false, 'mensaje' => 'La subcarpeta no pertenece al evento seleccionado o no está activa.']);
             exit;
         }
     }

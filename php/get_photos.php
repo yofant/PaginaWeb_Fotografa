@@ -38,40 +38,91 @@ try {
                 WHERE f.disponible = 1";
     }
 
-    // Filtro por color
-    if (!empty($_GET['color'])) {
-        $sql .= " AND f.color_predominante = ?";
-        $params[] = limpiar_entrada($_GET['color']);
+    // Los campos de texto usan los mismos nombres que el formulario de subida.
+    $color = trim((string) ($_GET['color_predominante'] ?? $_GET['color'] ?? ''));
+    if ($color !== '') {
+        $sql .= " AND LOWER(TRIM(f.color_predominante)) COLLATE utf8mb4_unicode_ci = LOWER(TRIM(?)) COLLATE utf8mb4_unicode_ci";
+        $params[] = $color;
     }
 
-    // Filtro por número de moto
-    if (!empty($_GET['numero_moto'])) {
-        $sql .= " AND f.numero_moto = ?";
-        $params[] = limpiar_entrada($_GET['numero_moto']);
+    $numero_moto = trim((string) ($_GET['numero_moto'] ?? ''));
+    if ($numero_moto !== '') {
+        $sql .= " AND LOWER(TRIM(f.numero_moto)) COLLATE utf8mb4_unicode_ci = LOWER(TRIM(?)) COLLATE utf8mb4_unicode_ci";
+        $params[] = $numero_moto;
     }
 
-    // Filtro por número de piloto
-    if (!empty($_GET['numero_piloto'])) {
-        $sql .= " AND f.numero_piloto = ?";
-        $params[] = limpiar_entrada($_GET['numero_piloto']);
+    $numero_piloto = trim((string) ($_GET['numero_piloto'] ?? ''));
+    if ($numero_piloto !== '') {
+        $sql .= " AND LOWER(TRIM(f.numero_piloto)) COLLATE utf8mb4_unicode_ci = LOWER(TRIM(?)) COLLATE utf8mb4_unicode_ci";
+        $params[] = $numero_piloto;
     }
 
-    // Filtro por fecha
-    if (!empty($_GET['fecha'])) {
+    $fecha_foto = trim((string) ($_GET['fecha_foto'] ?? $_GET['fecha'] ?? ''));
+    if ($fecha_foto !== '') {
+        $fecha = DateTime::createFromFormat('!Y-m-d', $fecha_foto);
+        if (!$fecha || $fecha->format('Y-m-d') !== $fecha_foto) {
+            http_response_code(400);
+            echo json_encode(['exito' => false, 'mensaje' => 'La fecha del filtro no es válida.']);
+            exit;
+        }
         $sql .= " AND f.fecha_foto = ?";
-        $params[] = limpiar_entrada($_GET['fecha']);
+        $params[] = $fecha_foto;
     }
 
-    // Filtro por evento
-    if (!empty($_GET['evento'])) {
+    $texto = trim((string) ($_GET['texto'] ?? ''));
+    if ($texto !== '') {
+        $campo_texto = "LOWER(CONCAT_WS(' ', COALESCE(f.titulo, ''), COALESCE(f.descripcion, ''))) COLLATE utf8mb4_unicode_ci";
+        $sql .= " AND ($campo_texto LIKE LOWER(?) COLLATE utf8mb4_unicode_ci";
+        $params[] = '%' . $texto . '%';
+        $texto_guardado = htmlspecialchars($texto, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        if ($texto_guardado !== $texto) {
+            $sql .= " OR $campo_texto LIKE LOWER(?) COLLATE utf8mb4_unicode_ci";
+            $params[] = '%' . $texto_guardado . '%';
+        }
+        $sql .= ')';
+    }
+
+    $evento_id = trim((string) ($_GET['evento_id'] ?? $_GET['evento'] ?? ''));
+    if ($evento_id !== '') {
+        $evento_id = filter_var($evento_id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($evento_id === false) {
+            http_response_code(400);
+            echo json_encode(['exito' => false, 'mensaje' => 'El evento seleccionado no es válido.']);
+            exit;
+        }
         $sql .= " AND f.evento_id = ?";
-        $params[] = intval($_GET['evento']);
+        $params[] = $evento_id;
     }
 
-    // Filtro por subcarpeta
-    if (!empty($_GET['subcarpeta'])) {
+    $subcarpeta_id = trim((string) ($_GET['subcarpeta_id'] ?? $_GET['subcarpeta'] ?? ''));
+    if ($subcarpeta_id !== '') {
+        $subcarpeta_id = filter_var($subcarpeta_id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($subcarpeta_id === false) {
+            http_response_code(400);
+            echo json_encode(['exito' => false, 'mensaje' => 'La subcarpeta seleccionada no es válida.']);
+            exit;
+        }
         $sql .= " AND f.subcarpeta_id = ?";
-        $params[] = intval($_GET['subcarpeta']);
+        $params[] = $subcarpeta_id;
+    }
+
+    $precio_min = trim((string) ($_GET['precio_min'] ?? ''));
+    $precio_max = trim((string) ($_GET['precio_max'] ?? ''));
+    if (($precio_min !== '' && (!is_numeric($precio_min) || (float) $precio_min < 0))
+        || ($precio_max !== '' && (!is_numeric($precio_max) || (float) $precio_max < 0))
+        || ($precio_min !== '' && $precio_max !== '' && (float) $precio_min > (float) $precio_max)
+    ) {
+        http_response_code(400);
+        echo json_encode(['exito' => false, 'mensaje' => 'El rango de precios no es válido.']);
+        exit;
+    }
+    if ($precio_min !== '') {
+        $sql .= " AND f.precio >= ?";
+        $params[] = (float) $precio_min;
+    }
+    if ($precio_max !== '') {
+        $sql .= " AND f.precio <= ?";
+        $params[] = (float) $precio_max;
     }
 
     $sql .= " ORDER BY f.fecha_subida DESC";

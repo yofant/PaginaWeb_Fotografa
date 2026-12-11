@@ -76,6 +76,6 @@ require_once 'includes/header.php';
 </section>
 
 <script>window.csrfToken = '<?php echo generar_token_csrf(); ?>';</script>
-<script src="js/upload.js?v=5"></script>
+<script src="js/upload.js?v=6"></script>
 
 <?php require_once 'includes/footer.php'; ?>

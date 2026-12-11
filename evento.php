@@ -117,7 +117,28 @@ $esFotografa = !empty($_SESSION['usuario_id']) && in_array($_SESSION['usuario_ro
   </div>
 </section>
 
-<script src="js/gallery.js?v=4"></script>
+<?php if ($esFotografa): ?>
+<div id="barraAcciones" class="barra-acciones" style="display:none;">
+  <span id="contadorSeleccion">0 seleccionadas</span>
+  <button type="button" id="btnSeleccionarTodo" class="btn btn--ghost">Seleccionar todo</button>
+  <button type="button" id="btnEliminarSeleccionadas" class="btn btn--danger">Eliminar seleccionadas</button>
+  <button type="button" id="btnDeseleccionarTodo" class="btn btn--ghost">Deseleccionar todo</button>
+</div>
+
+<div id="modalEliminar" class="modal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="tituloModalEliminar">
+  <div class="modal-contenido">
+    <h3 id="tituloModalEliminar">Eliminar fotos</h3>
+    <p>¿Está segura de eliminar <span id="contadorModal">0</span> foto(s)?</p>
+    <p class="texto-advertencia">Esta acción no se puede deshacer.</p>
+    <div class="modal-botones">
+      <button type="button" id="btnCancelarEliminar" class="btn btn--ghost">Cancelar</button>
+      <button type="button" id="btnConfirmarEliminar" class="btn btn--danger">Eliminar definitivamente</button>
+    </div>
+  </div>
+</div>
+<?php endif; ?>
+
+<script src="js/gallery.js?v=7"></script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -145,7 +166,6 @@ $esFotografa = !empty($_SESSION['usuario_id']) && in_array($_SESSION['usuario_ro
 // Token CSRF
 const csrfTokenEvento = '<?php echo generar_token_csrf(); ?>';
 const esFotografaEvento = <?php echo $esFotografa ? 'true' : 'false'; ?>;
-const eventoIdActual = <?php echo $evento_id; ?>;
 
 document.addEventListener('DOMContentLoaded', function() {
   // Botón editar evento (redirige a eventos.php con modal)
@@ -161,7 +181,12 @@ document.addEventListener('DOMContentLoaded', function() {
   if (btnAgregarFoto) {
     btnAgregarFoto.addEventListener('click', function() {
       const id = this.getAttribute('data-id');
-      window.location.href = 'subir-fotos.php?evento_id=' + id;
+      const parametros = new URLSearchParams({ evento_id: id });
+      const subcarpetaActiva = document.querySelector('.subcarpeta-btn.activo');
+      if (subcarpetaActiva && subcarpetaActiva.dataset.subcarpeta) {
+        parametros.set('subcarpeta_id', subcarpetaActiva.dataset.subcarpeta);
+      }
+      window.location.href = 'subir-fotos.php?' + parametros.toString();
     });
   }
 
@@ -169,57 +194,14 @@ document.addEventListener('DOMContentLoaded', function() {
   const subcarpetaBtns = document.querySelectorAll('.subcarpeta-btn');
   subcarpetaBtns.forEach(function(btn) {
     btn.addEventListener('click', function() {
-      // Cambiar activo
       subcarpetaBtns.forEach(function(b) { b.classList.remove('activo'); });
       this.classList.add('activo');
-
       const subcarpetaId = this.getAttribute('data-subcarpeta');
-      const galeriaGrid = document.getElementById('galeriaGrid');
-      const contenedorVacio = document.getElementById('contenedorVacio');
-
-      if (!galeriaGrid) return;
-
-      // Construir URL con filtro
-      let url = 'php/get_photos.php?evento=' + eventoIdActual;
-      if (subcarpetaId) {
-        url += '&subcarpeta=' + subcarpetaId;
+      if (typeof window.filtrarGaleriaPorSubcarpeta !== 'function') {
+        console.error('No se pudo cargar el filtro de subcarpetas de la galería.');
+        return;
       }
-
-      // Mostrar cargando
-      galeriaGrid.innerHTML = '<div class="vacio" style="grid-column:1/-1; text-align:center; padding:2rem; color:var(--color-text-muted);">Cargando fotos...</div>';
-
-      fetch(url, { credentials: 'same-origin' })
-        .then(function(resp) { return resp.json(); })
-        .then(function(datos) {
-          if (datos.exito && datos.fotos && datos.fotos.length > 0) {
-            // Renderizar fotos usando la misma estructura que gallery.js
-            galeriaGrid.innerHTML = '';
-            if (contenedorVacio) contenedorVacio.style.display = 'none';
-
-            datos.fotos.forEach(function(foto) {
-              var item = document.createElement('div');
-              item.className = 'galeria-item';
-              item.innerHTML =
-                '<img src="' + foto.url_imagen + '" alt="' + (foto.titulo || 'Foto') + '" loading="lazy">' +
-                '<div class="watermark-overlay">JENI HDZ</div>' +
-                '<div class="etiqueta-info">' +
-                  '<strong>' + (foto.titulo || 'Sin título') + '</strong><br>' +
-                  '<small>Moto #' + (foto.numero_moto || '-') + ' | Piloto #' + (foto.numero_piloto || '-') + ' | ' + (foto.fecha_foto || '-') + '</small>' +
-                '</div>';
-              galeriaGrid.appendChild(item);
-            });
-          } else {
-            galeriaGrid.innerHTML = '';
-            if (contenedorVacio) {
-              contenedorVacio.style.display = 'block';
-              contenedorVacio.textContent = 'No hay fotos en esta categoría.';
-            }
-          }
-        })
-        .catch(function(err) {
-          console.error('Error cargando fotos:', err);
-          galeriaGrid.innerHTML = '<div class="vacio" style="grid-column:1/-1; text-align:center; padding:2rem; color:var(--color-error);">Error al cargar las fotos.</div>';
-        });
+      window.filtrarGaleriaPorSubcarpeta(subcarpetaId);
     });
   });
 
