@@ -19,11 +19,11 @@ require_once 'includes/header.php';
         <p>Fotógrafa especializada en moto velocidad. Cobertura de eventos, sesiones privadas y paquetes fotográficos personalizados.</p>
         <div class="datos-contacto">
           <h4>Correo electrónico</h4>
-          <p>jeni@jenihdz.com</p>
+          <p>Hernandezcatherine132002@gmail.com</p>
           <h4>Teléfono</h4>
-          <p>+52 55 1234 5678</p>
+          <p>+57 312 5879821 </p>
           <h4>WhatsApp</h4>
-          <p><a href="https://wa.me/525512345678">+52 55 1234 5678</a></p>
+          <p><a href="https://wa.me/573125879821">+57 312 5879821</a></p>
           <h4>Ubicación</h4>
           <p>Ciudad de México, México</p>
         </div>

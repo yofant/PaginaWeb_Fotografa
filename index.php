@@ -7,8 +7,8 @@ require_once 'includes/header.php';
 <section class="hero">
   <div class="container">
     <div class="hero-contenido">
-      <h1>Capturando la <span>velocidad</span> en cada curva</h1>
-      <p>Soy JENI HDZ, fotógrafa especializada en moto velocidad. Inmortalizo la adrenalina, el sonido y la pasión del motociclismo de competición.</p>
+      <h1>Capturando <span>momentos</span> creando <span>recuerdos</span></h1>
+      <p> Capturo la emoción, la energía y los detalles que hacen único cada instante. Creando recuerdos que podrás revivir una y otra vez.</p>
       <div class="hero-buttons">
         <a href="galeria.php" class="btn btn--primary">Ver Galería</a>
         <a href="paquetes.php" class="btn btn--ghost">Conocer Paquetes</a>
@@ -26,8 +26,9 @@ require_once 'includes/header.php';
       </div>
       <div class="nosotros-texto">
         <h2>¿Quién es JENI HDZ?</h2>
-        <p>Fotógrafa profesional con años de experiencia capturando los mejores momentos del mundo de la moto velocidad. Desde MotoGP hasta superbikes nacionales, cada imagen cuenta una historia de velocidad y precisión.</p>
-        <p>Mis trabajos destacan por el enfoque en el detalle, la composición dinámica y la entrega de imágenes de alta calidad protegidas con marca de agua.</p>
+        <p>Fotógrafa profesional con años de experiencia capturando los mejores momentos, con experiencia en fotografía deportiva de moto velocidad.</p>
+        <p>Cubrimiento de eventos sociales y culturales, fotografía de retrato y sesiones personalizadas. 
+Con el objetivo de que atesores los mejores momentos de tu vida.</p>
         <a href="nosotros.php" class="btn btn--primary">Conocer más</a>
       </div>
     </div>
