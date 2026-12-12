@@ -115,6 +115,27 @@ try {
         exit;
     }
 
+    $ruta_archivo_marca_agua = __DIR__ . '/../assets/uploads/marca de agua.png';
+    $funciones_gd = [
+        'image/jpeg' => ['imagecreatefromjpeg', 'imagejpeg'],
+        'image/png' => ['imagecreatefrompng', 'imagepng'],
+        'image/webp' => ['imagecreatefromwebp', 'imagewebp']
+    ];
+    $funciones_imagen_disponibles = isset($funciones_gd[$mime_real])
+        && function_exists($funciones_gd[$mime_real][0])
+        && function_exists($funciones_gd[$mime_real][1])
+        && function_exists('imagecreatefrompng');
+    if (!$funciones_imagen_disponibles || !is_readable($ruta_archivo_marca_agua)) {
+        error_log('No están disponibles las funciones GD requeridas o no se puede leer assets/uploads/marca de agua.png.');
+        ob_clean();
+        http_response_code(503);
+        echo json_encode([
+            'exito' => false,
+            'mensaje' => 'No se puede aplicar la marca de agua. Verifica que GD esté habilitado y que exista la imagen de marca de agua.'
+        ]);
+        exit;
+    }
+
     if (!is_dir(UPLOAD_DIR) && !mkdir(UPLOAD_DIR, 0775, true) && !is_dir(UPLOAD_DIR)) {
         ob_clean();
         http_response_code(500);
@@ -138,28 +159,23 @@ try {
         exit;
     }
 
-    // Generar versión con marca de agua (GD) si está disponible
+    // Generar versión de galería con la marca de agua PNG.
     $ruta_marca = UPLOAD_DIR . 'wm_' . $nombre_seguro;
-    $ruta_galeria = $ruta_marca;
-
-    if (function_exists('imagecreatefromjpeg')) {
-        if (!generar_marca_de_agua($ruta_destino, $ruta_marca, 'JENI HDZ - FOTOGRAFÍA MOTO VELOCIDAD')) {
-            // Si falla la marca de agua, usar la imagen original
-            $ruta_galeria = $ruta_destino;
-            error_log("Advertencia: No se pudo generar marca de agua para $nombre_seguro. Se usará imagen original.");
+    if (!generar_marca_de_agua($ruta_destino, $ruta_marca, $ruta_archivo_marca_agua)) {
+        error_log("No se pudo aplicar la marca de agua a $nombre_seguro.");
+        if (is_file($ruta_destino) && !unlink($ruta_destino)) {
+            error_log("No se pudo eliminar la imagen temporal sin marca de agua: $ruta_destino");
         }
-    } else {
-        // GD no disponible: copiar imagen original sin marca de agua
-        if (!copy($ruta_destino, $ruta_marca)) {
-            $ruta_galeria = $ruta_destino;
-            error_log("Advertencia: No se pudo copiar imagen para $nombre_seguro. Se usará original.");
-        } else {
-            error_log("Advertencia: Extensión GD no disponible. Se copió imagen sin marca de agua.");
-        }
+        ob_clean();
+        http_response_code(500);
+        echo json_encode([
+            'exito' => false,
+            'mensaje' => 'No se pudo aplicar la marca de agua a la foto. Verifica el archivo de marca de agua e inténtalo de nuevo.'
+        ]);
+        exit;
     }
 
-    // Determinar ruta de galería (con marca de agua si se generó, o original si no)
-    $ruta_galeria_rel = (strpos($ruta_galeria, 'wm_') !== false) ? 'wm_' . $nombre_seguro : $nombre_seguro;
+    $ruta_galeria_rel = 'wm_' . $nombre_seguro;
 
     // Verificar si la columna nombre_original existe en la tabla fotos
     $tiene_nombre_original = false;
@@ -239,14 +255,14 @@ try {
 }
 
 /**
- * Añade marca de agua repetitiva a una imagen usando GD
+ * Superpone el patrón PNG de marca de agua sobre una imagen usando GD.
  */
-function generar_marca_de_agua($origen, $destino, $texto_marca) {
+function generar_marca_de_agua($origen, $destino, $ruta_marca_agua) {
     $info = getimagesize($origen);
-    if (!$info) return false;
+    $info_marca = getimagesize($ruta_marca_agua);
+    if (!$info || !$info_marca || $info_marca['mime'] !== 'image/png') return false;
 
-    $mime = $info['mime'];
-    switch ($mime) {
+    switch ($info['mime']) {
         case 'image/jpeg':
             $im = imagecreatefromjpeg($origen);
             break;
@@ -260,41 +276,38 @@ function generar_marca_de_agua($origen, $destino, $texto_marca) {
             return false;
     }
 
-    if (!$im) return false;
+    $marca = imagecreatefrompng($ruta_marca_agua);
+    if (!$im || !$marca) {
+        if ($im) imagedestroy($im);
+        if ($marca) imagedestroy($marca);
+        return false;
+    }
 
     $ancho = imagesx($im);
     $alto = imagesy($im);
+    $ancho_marca = imagesx($marca);
+    $alto_marca = imagesy($marca);
+    $escala = max($ancho / $ancho_marca, $alto / $alto_marca);
+    $ancho_recorte = min($ancho_marca, (int) ceil($ancho / $escala));
+    $alto_recorte = min($alto_marca, (int) ceil($alto / $escala));
+    $origen_x = (int) floor(($ancho_marca - $ancho_recorte) / 2);
+    $origen_y = (int) floor(($alto_marca - $alto_recorte) / 2);
 
-    // Color de la marca de agua (morado semitransparente)
-    $color = imagecolorallocatealpha($im, 139, 0, 255, 60);
+    imagealphablending($im, true);
+    imagecopyresampled(
+        $im,
+        $marca,
+        0,
+        0,
+        $origen_x,
+        $origen_y,
+        $ancho,
+        $alto,
+        $ancho_recorte,
+        $alto_recorte
+    );
 
-    $fuente = __DIR__ . '/../assets/fonts/arial.ttf';
-    if (!file_exists($fuente)) {
-        // Fuente por defecto de GD si no hay TTF
-        $tam_fuente = max(15, $ancho / 20);
-        $ancho_texto = imagefontwidth($tam_fuente) * strlen($texto_marca);
-        $alto_texto = imagefontheight($tam_fuente);
-
-        // Marca repetitiva en diagonal
-        for ($y = -$alto_texto; $y < $alto; $y += $alto_texto + 40) {
-            for ($x = -$ancho_texto; $x < $ancho; $x += $ancho_texto + 80) {
-                imagestring($im, $tam_fuente, $x, $y, $texto_marca, $color);
-            }
-        }
-    } else {
-        $tam_fuente = max(20, $ancho / 25);
-        $caja = imagettfbbox($tam_fuente, 0, $fuente, $texto_marca);
-        $ancho_texto = $caja[2] - $caja[0];
-        $alto_texto = $caja[1] - $caja[7];
-
-        for ($y = -$alto_texto; $y < $alto; $y += $alto_texto + 60) {
-            for ($x = -$ancho_texto; $x < $ancho; $x += $ancho_texto + 120) {
-                imagettftext($im, $tam_fuente, 30, $x, $y, $color, $fuente, $texto_marca);
-            }
-        }
-    }
-
-    switch ($mime) {
+    switch ($info['mime']) {
         case 'image/jpeg':
             imagejpeg($im, $destino, 85);
             break;
@@ -307,6 +320,7 @@ function generar_marca_de_agua($origen, $destino, $texto_marca) {
     }
 
     imagedestroy($im);
+    imagedestroy($marca);
     return true;
 }
 ?>
