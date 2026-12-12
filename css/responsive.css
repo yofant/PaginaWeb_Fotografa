@@ -47,7 +47,7 @@
 @media (max-width: 480px) {
   .hero h1 { font-size: 1.6rem; }
   .paquete { padding: 20px; }
-  .panel-carrito { width: 100%; }
+  .panel-carrito { width: calc(100% - 16px); }
   .btn { font-size: 0.9rem; }
   .cookie-banner-contenido { flex-direction: column; text-align: center; }
   .cookie-banner-botones { width: 100%; justify-content: center; }
