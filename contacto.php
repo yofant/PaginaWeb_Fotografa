@@ -8,11 +8,6 @@ require_once 'includes/header.php';
   <div class="container">
     <h2 class="section-title">Contáctanos</h2>
     <p class="section-subtitle">¿Tienes un evento de moto velocidad o deseas contratar un paquete? Escríbenos.</p>
-    <!-- Honeypot anti-spam (oculto para humanos) -->
-    <div style="position:absolute; left:-9999px; top:-9999px;" aria-hidden="true">
-      <label for="website">Website</label>
-      <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
-    </div>
     <div class="contacto-grid">
       <div class="contacto-info">
         <h2>JENI HDZ</h2>
@@ -30,17 +25,21 @@ require_once 'includes/header.php';
       </div>
       <div class="formulario-contacto">
         <form id="formContacto" novalidate>
+          <div class="campo-anti-spam" aria-hidden="true">
+            <label for="website">Website</label>
+            <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+          </div>
           <div class="form-group">
             <label for="nombre">Nombre completo</label>
-            <input type="text" id="nombre" name="nombre" required placeholder="Tu nombre">
+            <input type="text" id="nombre" name="nombre" required maxlength="150" autocomplete="name" placeholder="Tu nombre">
           </div>
           <div class="form-group">
             <label for="email">Correo electrónico</label>
-            <input type="email" id="email" name="email" required placeholder="tu@correo.com">
+            <input type="email" id="email" name="email" required maxlength="150" autocomplete="email" placeholder="tu@correo.com">
           </div>
           <div class="form-group">
             <label for="telefono">Teléfono / WhatsApp</label>
-            <input type="tel" id="telefono" name="telefono" required placeholder="+52 55 1234 5678">
+            <input type="tel" id="telefono" name="telefono" required maxlength="30" autocomplete="tel" inputmode="tel" pattern="[0-9+(). -]{7,30}" placeholder="+57 312 587 9821">
           </div>
           <div class="form-group">
             <label for="asunto">Asunto</label>
@@ -54,7 +53,7 @@ require_once 'includes/header.php';
           </div>
           <div class="form-group">
             <label for="mensaje">Mensaje</label>
-            <textarea id="mensaje" name="mensaje" rows="5" required placeholder="Cuéntanos qué necesitas..."></textarea>
+            <textarea id="mensaje" name="mensaje" rows="5" required maxlength="5000" placeholder="Cuéntanos qué necesitas..."></textarea>
           </div>
           <div class="form-group terminos-group" style="display:flex; align-items:flex-start; gap:var(--space-3); padding:var(--space-3) 0; border-top:1px solid var(--color-border); margin-top:var(--space-4);">
             <input type="checkbox" id="terminos" name="terminos" required style="margin-top:0.15rem;">
@@ -62,84 +61,107 @@ require_once 'includes/header.php';
               Acepto los <a href="docs/terminos-condiciones.php" style="color:var(--color-primary-light); text-decoration:underline;" target="_blank">Términos y Condiciones</a>, el <a href="docs/aviso-privacidad.php" style="color:var(--color-primary-light); text-decoration:underline;" target="_blank">Aviso de Privacidad</a> y declaro que seré el piloto que comprará las fotografías seleccionadas.
             </label>
           </div>
-          <button type="submit" class="btn btn--primary" style="width:100%;">Enviar mensaje</button>
+          <button type="submit" class="btn btn--primary" id="btnEnviarContacto" style="width:100%;">Enviar mensaje</button>
         </form>
-        <div id="respuestaContacto" style="margin-top:var(--space-4);"></div>
+        <div id="respuestaContacto" class="respuesta-contacto" style="margin-top:var(--space-4);" role="status" aria-live="polite"></div>
       </div>
     </div>
   </section>
 
 <script>
-  // Token CSRF para el formulario de contacto
-  const csrfToken = '<?php echo generar_token_csrf(); ?>';
+  (function () {
+    const form = document.getElementById('formContacto');
+    const button = document.getElementById('btnEnviarContacto');
+    const responseBox = document.getElementById('respuestaContacto');
+    if (!form || !button || !responseBox) return;
 
-  document.getElementById('formContacto').addEventListener('submit', async function(e){
-    const terminos = document.getElementById('terminos');
-    if (!terminos.checked) {
-      e.preventDefault();
-      alert('Debes aceptar los Términos y Condiciones y declarar que serás el piloto que comprará las fotos antes de enviar el mensaje.');
-      return false;
+    function showMessage(message, isError) {
+      responseBox.replaceChildren();
+      const notice = document.createElement('div');
+      notice.className = isError ? 'alerta alerta-error' : 'alerta alerta-exito';
+      notice.textContent = message;
+      responseBox.appendChild(notice);
     }
-    const btn = this.querySelector('button[type="submit"]');
-    const original = btn.textContent;
-    btn.textContent = 'Enviando...';
-    btn.disabled = true;
 
-    const formData = new FormData(this);
-    const datos = {};
-    formData.forEach(function(value, key) {
-      datos[key] = value;
-    });
-    datos.csrf_token = csrfToken;
+    form.addEventListener('submit', async function (event) {
+      event.preventDefault();
+      if (button.disabled) return;
 
-    try {
-      const respuesta = await fetch('php/contacto.php', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify(datos)
-      });
-      const textoRespuesta = await respuesta.text();
-      console.log('Respuesta del servidor:', textoRespuesta);
-      let resultado = null;
-      try {
-        resultado = JSON.parse(textoRespuesta);
-      } catch (parseErr) {
-        console.error('Error parseando JSON:', parseErr);
-        document.getElementById('respuestaContacto').innerHTML = '<div class="alerta alerta-error">Error del servidor. Respuesta no válida.</div>';
-        btn.textContent = original;
-        btn.disabled = false;
+      const nombre = document.getElementById('nombre');
+      const email = document.getElementById('email');
+      const telefono = document.getElementById('telefono');
+      const asunto = document.getElementById('asunto');
+      const mensaje = document.getElementById('mensaje');
+      const terminos = document.getElementById('terminos');
+      const phoneDigits = telefono.value.replace(/\D/g, '');
+
+      [nombre, email, telefono, asunto, mensaje].forEach((input) => { input.value = input.value.trim(); });
+      if (!nombre.value || !email.value || !telefono.value || !asunto.value || !mensaje.value) {
+        showMessage('Completa todos los campos obligatorios antes de continuar.', true);
+        const firstEmpty = [nombre, email, telefono, asunto, mensaje].find((input) => !input.value);
+        if (firstEmpty) firstEmpty.focus();
+        return;
+      }
+      if (!email.checkValidity()) {
+        showMessage('Escribe un correo electrónico válido.', true);
+        email.focus();
+        return;
+      }
+      if (!telefono.checkValidity() || phoneDigits.length < 7 || phoneDigits.length > 15) {
+        showMessage('Escribe un teléfono válido con código de país si aplica.', true);
+        telefono.focus();
+        return;
+      }
+      if (!terminos.checked) {
+        showMessage('Acepta los términos y el aviso de privacidad para continuar.', true);
+        terminos.focus();
         return;
       }
 
-      if (respuesta.ok && resultado.exito) {
-        document.getElementById('respuestaContacto').innerHTML = '<div class="alerta alerta-exito">' + escapeHtml(resultado.mensaje) + '</div>';
-        this.reset();
-        // Redirigir a WhatsApp si hay URL
-        if (resultado.whatsapp_url) {
-          document.getElementById('respuestaContacto').innerHTML = '<div class="alerta alerta-exito">' + escapeHtml(resultado.mensaje) + '<br><br>Si no se redirige automáticamente, <a href="' + resultado.whatsapp_url + '" target="_blank" style="color:var(--color-primary); text-decoration:underline; font-weight:bold;">haz clic aquí para abrir WhatsApp</a>.</div>';
-          window.location.href = resultado.whatsapp_url;
-        } else {
-          console.error('No se recibió whatsapp_url en la respuesta:', resultado);
-        }
-      } else {
-        document.getElementById('respuestaContacto').innerHTML = '<div class="alerta alerta-error">' + escapeHtml(resultado.mensaje || 'Error al enviar el mensaje') + '</div>';
-      }
-    } catch (err) {
-      console.error('Error en fetch:', err);
-      document.getElementById('respuestaContacto').innerHTML = '<div class="alerta alerta-error">Error de conexión con el servidor.</div>';
-    } finally {
-      btn.textContent = original;
-      btn.disabled = false;
-    }
-  });
+      const originalLabel = button.textContent;
+      button.disabled = true;
+      button.textContent = 'Enviando...';
+      responseBox.replaceChildren();
 
-  function escapeHtml(texto) {
-    if (!texto) return '';
-    const div = document.createElement('div');
-    div.textContent = texto;
-    return div.innerHTML;
-  }
+      const data = Object.fromEntries(new FormData(form).entries());
+      const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+      data.csrf_token = csrfMeta ? csrfMeta.content : '';
+
+      try {
+        const response = await fetch('php/contacto.php', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(data)
+        });
+        const result = await response.json();
+        if (!response.ok || !result.exito) {
+          throw new Error(result.mensaje || 'No se pudo registrar la consulta.');
+        }
+
+        const whatsapp = new URL(result.whatsapp_url);
+        if (
+          whatsapp.protocol !== 'https:'
+          || whatsapp.hostname !== 'wa.me'
+          || !/^[1-9]\d{7,14}$/.test(whatsapp.pathname.replace(/^\/+/, ''))
+          || !whatsapp.searchParams.has('text')
+        ) {
+          throw new Error('El servidor devolvió un enlace de WhatsApp no válido.');
+        }
+
+        form.reset();
+        showMessage(result.mensaje || 'Consulta registrada. Abre WhatsApp para enviarla.', false);
+        button.textContent = 'Abriendo WhatsApp...';
+        window.location.assign(whatsapp.href);
+      } catch (error) {
+        console.error('Error al enviar el formulario de contacto:', error);
+        showMessage(error.message || 'No se pudo conectar con el servidor. Inténtalo nuevamente.', true);
+      } finally {
+        button.disabled = false;
+        button.textContent = originalLabel;
+      }
+    });
+  })();
 </script>
 
 <?php require_once 'includes/footer.php'; ?>

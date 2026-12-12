@@ -52,13 +52,16 @@ CREATE TABLE IF NOT EXISTS subcarpetas (
     evento_id INTEGER NOT NULL,
     nombre TEXT NOT NULL CHECK (length(nombre) > 0),
     descripcion TEXT,
+    parent_id INTEGER,
     activo INTEGER NOT NULL DEFAULT 1 CHECK (activo IN (0,1)),
     fecha_creacion TEXT NOT NULL DEFAULT (datetime('now')),
-    FOREIGN KEY (evento_id) REFERENCES eventos(id) ON DELETE CASCADE
+    FOREIGN KEY (evento_id) REFERENCES eventos(id) ON DELETE CASCADE,
+    FOREIGN KEY (parent_id) REFERENCES subcarpetas(id) ON DELETE SET NULL
 );
 
 CREATE INDEX IF NOT EXISTS idx_subcarpetas_evento ON subcarpetas(evento_id);
 CREATE INDEX IF NOT EXISTS idx_subcarpetas_activo ON subcarpetas(activo);
+CREATE INDEX IF NOT EXISTS idx_subcarpetas_parent ON subcarpetas(parent_id);
 
 -- ============================================================================
 -- TABLA: fotos
@@ -83,7 +86,8 @@ CREATE TABLE IF NOT EXISTS fotos (
     subido_por INTEGER,
     FOREIGN KEY (evento_id) REFERENCES eventos(id) ON DELETE SET NULL,
     FOREIGN KEY (subcarpeta_id) REFERENCES subcarpetas(id) ON DELETE SET NULL,
-    FOREIGN KEY (subido_por) REFERENCES usuarios(id) ON DELETE SET NULL
+    FOREIGN KEY (subido_por) REFERENCES usuarios(id) ON DELETE SET NULL,
+    CHECK (disponible = 0 OR (evento_id IS NOT NULL AND subcarpeta_id IS NOT NULL))
 );
 
 CREATE INDEX IF NOT EXISTS idx_fotos_evento ON fotos(evento_id);

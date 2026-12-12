@@ -2,6 +2,10 @@
 -- BASE DE DATOS: Galería Fotógrafa Moto Velocidad
 -- Proyecto: JENI-HDZ | Fotografía de Motovelocidad
 -- Tecnologías: HTML, CSS, JavaScript, PHP, MySQL/MariaDB
+-- Instalación nueva desde la raíz del proyecto:
+--   mysql -u root -p < database.sql
+-- Este archivo crea y selecciona jeni_hdz_gallery; no agregues el nombre
+-- de la base de datos al comando de importación.
 -- ============================================================================
 
 CREATE DATABASE IF NOT EXISTS jeni_hdz_gallery
@@ -42,10 +46,13 @@ CREATE TABLE IF NOT EXISTS subcarpetas (
     evento_id INT NOT NULL,
     nombre VARCHAR(150) NOT NULL,
     descripcion TEXT,
+    parent_id INT DEFAULT NULL,
     activo TINYINT(1) DEFAULT 1,
     fecha_creacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (evento_id) REFERENCES eventos(id) ON DELETE CASCADE,
-    INDEX idx_evento_sub (evento_id)
+    FOREIGN KEY (parent_id) REFERENCES subcarpetas(id) ON DELETE SET NULL,
+    INDEX idx_evento_sub (evento_id),
+    INDEX idx_parent_sub (parent_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Tabla de fotos subidas por la fotógrafa
@@ -77,6 +84,46 @@ CREATE TABLE fotos (
     INDEX idx_evento (evento_id),
     INDEX idx_subcarpeta (subcarpeta_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DELIMITER //
+CREATE TRIGGER fotos_require_event_folder_insert
+BEFORE INSERT ON fotos
+FOR EACH ROW
+BEGIN
+    IF NEW.disponible = 1 AND (
+        NEW.evento_id IS NULL
+        OR NEW.subcarpeta_id IS NULL
+        OR NOT EXISTS (
+            SELECT 1
+            FROM subcarpetas
+            WHERE subcarpetas.id = NEW.subcarpeta_id
+              AND subcarpetas.evento_id = NEW.evento_id
+              AND subcarpetas.activo = 1
+        )
+    ) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Available photos require an active folder in their event';
+    END IF;
+END//
+
+CREATE TRIGGER fotos_require_event_folder_update
+BEFORE UPDATE ON fotos
+FOR EACH ROW
+BEGIN
+    IF NEW.disponible = 1 AND (
+        NEW.evento_id IS NULL
+        OR NEW.subcarpeta_id IS NULL
+        OR NOT EXISTS (
+            SELECT 1
+            FROM subcarpetas
+            WHERE subcarpetas.id = NEW.subcarpeta_id
+              AND subcarpetas.evento_id = NEW.evento_id
+              AND subcarpetas.activo = 1
+        )
+    ) THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Available photos require an active folder in their event';
+    END IF;
+END//
+DELIMITER ;
 
 -- Tabla de paquetes de la fotógrafa
 CREATE TABLE paquetes (

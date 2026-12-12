@@ -13,37 +13,67 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-// Leer el body una sola vez
-$raw_input = file_get_contents('php://input');
-$datos = json_decode($raw_input, true);
+$datos = json_decode(file_get_contents('php://input'), true);
+if (!is_array($datos)) {
+    http_response_code(400);
+    echo json_encode(['exito' => false, 'mensaje' => 'Los datos del formulario no tienen un formato válido.']);
+    exit;
+}
 
-// CSRF: validación opcional (el formulario es público, la protección principal es la validación de campos)
 $token_csrf = $datos['csrf_token'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
-if (!empty($token_csrf) && !validar_token_csrf($token_csrf)) {
-    error_log("CSRF fail contacto. Received: " . $token_csrf . " | Session: " . ($_SESSION['csrf_token'] ?? 'NOT SET'));
-    // No bloquear, solo registrar
+if (!is_string($token_csrf) || !validar_token_csrf($token_csrf)) {
+    http_response_code(403);
+    echo json_encode(['exito' => false, 'mensaje' => 'La sesión del formulario venció. Actualiza la página e inténtalo de nuevo.']);
+    exit;
 }
 
 try {
-    $pdo = db_connect();
-
-    // Honeypot anti-spam: si el campo 'website' está lleno, es un bot
     if (!empty($datos['website'])) {
         http_response_code(400);
         echo json_encode(['exito' => false, 'mensaje' => 'Error de validación']);
         exit;
     }
 
-    $nombre = limpiar_entrada($datos['nombre'] ?? '');
-    $email = limpiar_entrada($datos['email'] ?? '');
-    $telefono = limpiar_entrada($datos['telefono'] ?? '');
-    $asunto = limpiar_entrada($datos['asunto'] ?? '');
-    $mensaje_cliente = limpiar_entrada($datos['mensaje'] ?? '');
-    $terminos = !empty($datos['terminos']);
+    foreach (['nombre', 'email', 'telefono', 'asunto', 'mensaje'] as $campo) {
+        if (!isset($datos[$campo]) || !is_string($datos[$campo])) {
+            http_response_code(400);
+            echo json_encode(['exito' => false, 'mensaje' => 'Completa todos los campos obligatorios.']);
+            exit;
+        }
+    }
 
-    if (empty($nombre) || empty($email) || empty($telefono) || empty($asunto) || empty($mensaje_cliente)) {
+    $nombreEntrada = trim($datos['nombre']);
+    $emailEntrada = trim($datos['email']);
+    $telefonoEntrada = trim($datos['telefono']);
+    $telefonoNormalizado = preg_replace('/\s+/u', ' ', $telefonoEntrada);
+    if (is_string($telefonoNormalizado)) {
+        $telefonoEntrada = $telefonoNormalizado;
+    }
+    $asuntoEntrada = trim($datos['asunto']);
+    $mensajeEntrada = trim($datos['mensaje']);
+    $terminos = isset($datos['terminos']) && in_array($datos['terminos'], ['on', '1', 1, true], true);
+    $asuntos = [
+        'cotizacion' => 'Cotización de paquete',
+        'evento' => 'Cobertura de evento',
+        'galeria' => 'Compra de fotos de galería',
+        'otro' => 'Otro'
+    ];
+
+    if (
+        $nombreEntrada === ''
+        || strlen($nombreEntrada) > 150
+        || $emailEntrada === ''
+        || strlen($emailEntrada) > 150
+        || !filter_var($emailEntrada, FILTER_VALIDATE_EMAIL)
+        || !preg_match('/^[0-9+(). -]{7,30}$/', $telefonoEntrada)
+        || strlen(preg_replace('/\D+/', '', $telefonoEntrada)) < 7
+        || strlen(preg_replace('/\D+/', '', $telefonoEntrada)) > 15
+        || !isset($asuntos[$asuntoEntrada])
+        || $mensajeEntrada === ''
+        || strlen($mensajeEntrada) > 5000
+    ) {
         http_response_code(400);
-        echo json_encode(['exito' => false, 'mensaje' => 'Todos los campos son requeridos']);
+        echo json_encode(['exito' => false, 'mensaje' => 'Revisa que el correo, teléfono, asunto y mensaje sean válidos.']);
         exit;
     }
 
@@ -53,27 +83,19 @@ try {
         exit;
     }
 
-    // Guardar en base de datos (si la tabla existe)
-    $id_contacto = null;
-    try {
-        $stmt = $pdo->prepare("INSERT INTO contactos 
-            (nombre, email, telefono, asunto, mensaje, terminos_aceptados, fecha_contacto) 
-            VALUES (?, ?, ?, ?, ?, ?, NOW())");
-        $stmt->execute([$nombre, $email, $telefono, $asunto, $mensaje_cliente, $terminos ? 1 : 0]);
-        $id_contacto = $pdo->lastInsertId();
-    } catch (Exception $e) {
-        error_log("Error guardando contacto en BD: " . $e->getMessage());
-        // Continuar aunque falle el guardado en BD
-    }
+    $nombre = limpiar_entrada($nombreEntrada);
+    $email = limpiar_entrada($emailEntrada);
+    $telefono = limpiar_entrada($telefonoEntrada);
+    $asunto = $asuntoEntrada;
+    $asunto_texto = $asuntos[$asunto];
+    $mensaje_cliente = limpiar_entrada($mensajeEntrada);
 
-    // Mapear asunto a texto legible
-    $asuntos = [
-        'cotizacion' => 'Cotización de paquete',
-        'evento' => 'Cobertura de evento',
-        'galeria' => 'Compra de fotos de galería',
-        'otro' => 'Otro'
-    ];
-    $asunto_texto = $asuntos[$asunto] ?? $asunto;
+    $pdo = db_connect();
+    $stmt = $pdo->prepare("INSERT INTO contactos
+        (nombre, email, telefono, asunto, mensaje, terminos_aceptados, fecha_contacto)
+        VALUES (?, ?, ?, ?, ?, ?, NOW())");
+    $stmt->execute([$nombre, $email, $telefono, $asunto, $mensaje_cliente, 1]);
+    $id_contacto = $pdo->lastInsertId();
 
     // Fecha y hora del envío
     $fecha_envio = date('d/m/Y H:i:s');
@@ -102,11 +124,12 @@ try {
 
     registrar_auditoria('contacto_enviado', null);
 
+    $numeroDestino = preg_replace('/\D+/', '', WHATSAPP_NUMBER);
     echo json_encode([
         'exito' => true,
-        'mensaje' => 'Mensaje enviado correctamente. Te contactaremos por WhatsApp pronto.',
+        'mensaje' => 'Consulta registrada. Abre WhatsApp para enviar tu mensaje.',
         'id_contacto' => $id_contacto,
-        'whatsapp_url' => 'https://wa.me/' . str_replace('+', '', WHATSAPP_NUMBER) . '?text=' . urlencode($mensaje)
+        'whatsapp_url' => 'https://wa.me/' . $numeroDestino . '?text=' . rawurlencode($mensaje)
     ]);
 
 } catch (Exception $e) {

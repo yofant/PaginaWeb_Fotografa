@@ -10,15 +10,10 @@
   const btnGuardarEvento = document.getElementById('btnGuardarEvento');
   const inputPortada = document.getElementById('eventoImagenPortada');
   const inputPortadaNombre = document.getElementById('eventoImagenPortadaNombre');
-  const selectFotoExistente = document.getElementById('eventoFotoExistente');
   const vistaPreviaPortada = document.getElementById('vistaPreviaPortada');
   const modalAgregarFoto = document.getElementById('modalAgregarFotoEvento');
   const formAgregarFoto = document.getElementById('formAgregarFotoEvento');
   const mensajeAgregarFoto = document.getElementById('mensajeAgregarFoto');
-  const eventoDetalle = document.getElementById('eventoDetalle');
-  const eventoIdActual = eventoDetalle ? eventoDetalle.dataset.eventoId : '';
-  const fotosDisponibles = new Map();
-
   let coverUploadRequest = 0;
   let coverUploading = false;
   let previewObjectUrl = '';
@@ -70,37 +65,6 @@
     mostrarVistaPrevia(coverUrlConfirmed, alt);
   }
 
-  async function cargarFotosExistentes() {
-    if (!selectFotoExistente) return;
-    const respuesta = await fetch('php/get_photos.php', { credentials: 'same-origin' });
-    const datos = await respuesta.json();
-    if (!respuesta.ok || !datos.exito) {
-      throw new Error(datos.mensaje || 'No se pudieron cargar las fotos existentes.');
-    }
-
-    fotosDisponibles.clear();
-    selectFotoExistente.innerHTML = '';
-    const opcionInicial = document.createElement('option');
-    opcionInicial.value = '';
-    opcionInicial.textContent = 'Seleccionar una foto de la galería';
-    selectFotoExistente.appendChild(opcionInicial);
-
-    (datos.fotos || []).forEach((foto) => {
-      const ruta = String(foto.ruta_archivo || '');
-      if (!ruta) return;
-      fotosDisponibles.set(String(foto.id), foto);
-      const opcion = document.createElement('option');
-      opcion.value = foto.id;
-      opcion.textContent = (foto.titulo || 'Foto sin título') + ' — ' + (foto.nombre_original || foto.nombre_archivo || ('Foto #' + foto.id));
-      selectFotoExistente.appendChild(opcion);
-    });
-
-    const actual = Array.from(fotosDisponibles.values()).find((foto) => (
-      foto.ruta_archivo === coverPathConfirmed || foto.url_imagen === coverUrlConfirmed
-    ));
-    if (actual) selectFotoExistente.value = String(actual.id);
-  }
-
   function abrirModalEvento() {
     if (!formEvento || !modalEvento) return;
     coverUploadRequest += 1;
@@ -112,7 +76,6 @@
     document.getElementById('eventoActivo').checked = true;
     document.getElementById('eventoImagenPortada').value = '';
     document.getElementById('eventoImagenPortadaNombre').value = '';
-    if (selectFotoExistente) selectFotoExistente.value = '';
     coverPathConfirmed = '';
     coverUrlConfirmed = '';
     mostrarVistaPrevia('', '');
@@ -121,9 +84,6 @@
     btnGuardarEvento.textContent = 'Guardar evento';
     modalEvento.style.display = 'flex';
 
-    cargarFotosExistentes().catch((error) => {
-      mostrarMensaje(mensajeEvento, error.message, true);
-    });
   }
 
   async function abrirEdicionEvento(id) {
@@ -143,9 +103,6 @@
       document.getElementById('eventoAccion').value = 'editar';
       document.getElementById('eventoId').value = evento.id;
       document.getElementById('eventoNombre').value = evento.nombre || '';
-      document.getElementById('eventoFecha').value = evento.fecha || '';
-      document.getElementById('eventoCircuito').value = evento.circuito || '';
-      document.getElementById('eventoPais').value = evento.pais || '';
       document.getElementById('eventoDescripcion').value = evento.descripcion || '';
       document.getElementById('eventoActivo').checked = Number(evento.activo) === 1;
       document.getElementById('eventoImagenPortada').value = '';
@@ -156,11 +113,6 @@
       btnGuardarEvento.textContent = 'Guardar evento';
       modalEvento.style.display = 'flex';
 
-      try {
-        await cargarFotosExistentes();
-      } catch (error) {
-        mostrarMensaje(mensajeEvento, error.message, true);
-      }
     } catch (error) {
       console.error('Error al cargar evento para editar:', error);
       alert(error.message || 'No se pudo cargar el evento.');
@@ -233,6 +185,7 @@
       event.stopPropagation();
       formAgregarFoto.reset();
       document.getElementById('fotoEventoId').value = agregarFoto.dataset.id;
+      document.getElementById('fotoSubcarpetaId').value = agregarFoto.dataset.subcarpetaId || '';
       document.getElementById('tituloModalAgregarFoto').textContent = 'Agregar foto al evento #' + agregarFoto.dataset.id;
       ocultarMensaje(mensajeAgregarFoto);
       modalAgregarFoto.style.display = 'flex';
@@ -243,20 +196,6 @@
     const paramsUrl = new URLSearchParams(window.location.search);
     const editarId = paramsUrl.get('editar');
     if (editarId) abrirEdicionEvento(editarId);
-  }
-
-  if (selectFotoExistente) {
-    selectFotoExistente.addEventListener('change', () => {
-      const foto = fotosDisponibles.get(selectFotoExistente.value);
-      if (!foto) return;
-      coverUploadRequest += 1;
-      coverUploading = false;
-      inputPortada.value = '';
-      fijarPortada(foto.ruta_archivo, foto.url_imagen, foto.titulo || 'Foto seleccionada para portada');
-      btnGuardarEvento.disabled = false;
-      btnGuardarEvento.textContent = 'Guardar evento';
-      ocultarMensaje(mensajeEvento);
-    });
   }
 
   if (inputPortada) {
@@ -278,7 +217,6 @@
       }
 
       const solicitud = ++coverUploadRequest;
-      if (selectFotoExistente) selectFotoExistente.value = '';
       const urlTemporal = URL.createObjectURL(archivo);
       mostrarVistaPrevia(urlTemporal, 'Vista previa de la portada seleccionada');
       ocultarMensaje(mensajeEvento);
@@ -288,18 +226,10 @@
 
       const formData = new FormData();
       formData.append('foto', archivo);
-      formData.append('titulo', 'Portada evento');
-      formData.append('descripcion', 'Imagen de portada de evento');
-      formData.append('color_predominante', '');
-      formData.append('numero_moto', '');
-      formData.append('numero_piloto', '');
-      formData.append('fecha_foto', '');
-      formData.append('evento_id', document.getElementById('eventoId').value || '');
-      formData.append('precio', '0');
       formData.append('csrf_token', csrfToken);
 
       try {
-        const respuesta = await fetch('php/upload.php', {
+        const respuesta = await fetch('php/upload_event_cover.php', {
           method: 'POST',
           body: formData,
           credentials: 'same-origin'
@@ -308,7 +238,7 @@
         if (!respuesta.ok || !resultado.exito) {
           throw new Error(resultado.mensaje || 'No se pudo subir la imagen de portada.');
         }
-        const ruta = resultado.ruta_archivo || resultado.nombre_archivo;
+        const ruta = resultado.ruta_archivo;
         if (!ruta) throw new Error('El servidor no devolvió la ruta de la portada.');
         if (solicitud !== coverUploadRequest) return;
         fijarPortada(ruta, urlFoto(ruta), 'Vista previa de la portada subida');
@@ -341,9 +271,6 @@
       const datos = {
         id: document.getElementById('eventoId').value || null,
         nombre: document.getElementById('eventoNombre').value.trim(),
-        fecha: document.getElementById('eventoFecha').value,
-        circuito: document.getElementById('eventoCircuito').value.trim(),
-        pais: document.getElementById('eventoPais').value.trim(),
         descripcion: document.getElementById('eventoDescripcion').value.trim(),
         imagen_portada: inputPortadaNombre.value,
         activo: document.getElementById('eventoActivo').checked ? 1 : 0,
@@ -389,6 +316,7 @@
       const formData = new FormData();
       formData.append('foto', archivo);
       formData.append('evento_id', document.getElementById('fotoEventoId').value);
+      formData.append('subcarpeta_id', document.getElementById('fotoSubcarpetaId').value);
       formData.append('titulo', document.getElementById('agregarFotoTitulo').value.trim());
       formData.append('descripcion', document.getElementById('agregarFotoDescripcion').value);
       formData.append('color_predominante', document.getElementById('agregarFotoColor').value);
@@ -437,63 +365,4 @@
     });
   }
 
-  const btnNuevaSubcarpeta = document.getElementById('btnNuevaSubcarpeta');
-  const formSubcarpeta = document.getElementById('formSubcarpeta');
-  const btnGuardarSubcarpeta = document.getElementById('btnGuardarSubcarpeta');
-  const btnCancelarSubcarpeta = document.getElementById('btnCancelarSubcarpeta');
-  if (btnNuevaSubcarpeta && formSubcarpeta) {
-    btnNuevaSubcarpeta.addEventListener('click', () => {
-      formSubcarpeta.hidden = false;
-      document.getElementById('nuevaSubcarpetaNombre').focus();
-    });
-  }
-  if (btnCancelarSubcarpeta && formSubcarpeta) {
-    btnCancelarSubcarpeta.addEventListener('click', () => { formSubcarpeta.hidden = true; });
-  }
-  if (btnGuardarSubcarpeta) {
-    btnGuardarSubcarpeta.addEventListener('click', async function () {
-      const nombre = document.getElementById('nuevaSubcarpetaNombre').value.trim();
-      const descripcion = document.getElementById('nuevaSubcarpetaDescripcion').value.trim();
-      if (!nombre) {
-        alert('Ingresa un nombre para la subcarpeta.');
-        return;
-      }
-      this.disabled = true;
-      try {
-        const respuesta = await fetch('php/create_subcarpeta.php', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'same-origin',
-          body: JSON.stringify({
-            evento_id: eventoIdActual,
-            nombre,
-            descripcion,
-            csrf_token: csrfToken
-          })
-        });
-        const resultado = await respuesta.json();
-        if (!respuesta.ok || !resultado.exito) {
-          throw new Error(resultado.mensaje || 'No se pudo crear la subcarpeta.');
-        }
-        window.location.reload();
-      } catch (error) {
-        console.error('Error al crear subcarpeta:', error);
-        alert(error.message || 'Error de conexión al crear la subcarpeta.');
-      } finally {
-        this.disabled = false;
-      }
-    });
-  }
-
-  const subcarpetaInicial = new URLSearchParams(window.location.search).get('subcarpeta_id') || '';
-  document.querySelectorAll('.subcarpeta-btn').forEach((boton) => {
-    boton.classList.toggle('activo', (boton.dataset.subcarpeta || '') === subcarpetaInicial);
-    boton.addEventListener('click', function () {
-      document.querySelectorAll('.subcarpeta-btn').forEach((opcion) => opcion.classList.remove('activo'));
-      this.classList.add('activo');
-      if (typeof window.filtrarGaleriaPorSubcarpeta === 'function') {
-        window.filtrarGaleriaPorSubcarpeta(this.dataset.subcarpeta || '');
-      }
-    });
-  });
 })();

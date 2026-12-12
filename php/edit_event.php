@@ -47,9 +47,6 @@ try {
     }
 
     $nombre = isset($datos['nombre']) ? limpiar_entrada($datos['nombre']) : null;
-    $fecha = isset($datos['fecha']) && $datos['fecha'] !== '' ? $datos['fecha'] : null;
-    $circuito = isset($datos['circuito']) ? limpiar_entrada($datos['circuito']) : null;
-    $pais = isset($datos['pais']) ? limpiar_entrada($datos['pais']) : null;
     $descripcion = isset($datos['descripcion']) ? limpiar_entrada($datos['descripcion']) : null;
     $imagen_portada = isset($datos['imagen_portada']) ? limpiar_entrada($datos['imagen_portada']) : null;
     $activo = isset($datos['activo']) ? (int) $datos['activo'] : null;
@@ -58,9 +55,6 @@ try {
     $valores = [];
 
     if ($nombre !== null) { $campos[] = "nombre = ?"; $valores[] = $nombre; }
-    if ($fecha !== null) { $campos[] = "fecha = ?"; $valores[] = $fecha; }
-    if ($circuito !== null) { $campos[] = "circuito = ?"; $valores[] = $circuito; }
-    if ($pais !== null) { $campos[] = "pais = ?"; $valores[] = $pais; }
     if ($descripcion !== null) { $campos[] = "descripcion = ?"; $valores[] = $descripcion; }
     // Verificar si la columna imagen_portada existe antes de incluirla
     $tiene_imagen_portada = false;

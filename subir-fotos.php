@@ -48,13 +48,13 @@ require_once 'includes/header.php';
           </div>
           <div class="form-group">
             <label for="evento_id">Evento</label>
-            <select id="evento_id" name="evento_id">
+            <select id="evento_id" name="evento_id" required>
               <option value="">Seleccionar evento</option>
             </select>
           </div>
           <div class="form-group">
-            <label for="subcarpeta_id">Subcarpeta</label>
-            <select id="subcarpeta_id" name="subcarpeta_id" disabled>
+            <label for="subcarpeta_id">Carpeta destino</label>
+            <select id="subcarpeta_id" name="subcarpeta_id" required disabled>
               <option value="">Primero selecciona un evento</option>
             </select>
           </div>
@@ -76,6 +76,6 @@ require_once 'includes/header.php';
 </section>
 
 <script>window.csrfToken = '<?php echo generar_token_csrf(); ?>';</script>
-<script src="js/upload.js?v=7"></script>
+<script src="js/upload.js?v=8"></script>
 
 <?php require_once 'includes/footer.php'; ?>

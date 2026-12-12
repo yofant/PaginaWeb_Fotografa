@@ -36,25 +36,26 @@ try {
     $numero_moto = limpiar_entrada($_POST['numero_moto'] ?? '');
     $numero_piloto = limpiar_entrada($_POST['numero_piloto'] ?? '');
     $fecha_foto = !empty($_POST['fecha_foto']) ? $_POST['fecha_foto'] : null;
-    $evento_id = !empty($_POST['evento_id']) ? (int) $_POST['evento_id'] : null;
-    $subcarpeta_id = !empty($_POST['subcarpeta_id']) ? (int) $_POST['subcarpeta_id'] : null;
-    if ($evento_id !== null) {
-        $stmtEv = $pdo->prepare("SELECT id FROM eventos WHERE id = ? LIMIT 1");
-        $stmtEv->execute([$evento_id]);
-        if (!$stmtEv->fetch()) {
-            http_response_code(400);
-            echo json_encode(['exito' => false, 'mensaje' => 'El evento seleccionado no existe.']);
-            exit;
-        }
+    $evento_id = filter_var($_POST['evento_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $subcarpeta_id = filter_var($_POST['subcarpeta_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if ($evento_id === false || $subcarpeta_id === false) {
+        http_response_code(400);
+        echo json_encode(['exito' => false, 'mensaje' => 'Selecciona un evento y una carpeta antes de subir la foto.']);
+        exit;
     }
-    if ($subcarpeta_id !== null) {
-        $stmtSub = $pdo->prepare("SELECT id FROM subcarpetas WHERE id = ? LIMIT 1");
-        $stmtSub->execute([$subcarpeta_id]);
-        if (!$stmtSub->fetch()) {
-            http_response_code(400);
-            echo json_encode(['exito' => false, 'mensaje' => 'La subcarpeta seleccionada no existe.']);
-            exit;
-        }
+    $stmtEv = $pdo->prepare("SELECT id FROM eventos WHERE id = ? AND activo = 1 LIMIT 1");
+    $stmtEv->execute([$evento_id]);
+    if (!$stmtEv->fetch()) {
+        http_response_code(400);
+        echo json_encode(['exito' => false, 'mensaje' => 'El evento seleccionado no existe o no está activo.']);
+        exit;
+    }
+    $stmtSub = $pdo->prepare("SELECT id FROM subcarpetas WHERE id = ? AND evento_id = ? AND activo = 1 LIMIT 1");
+    $stmtSub->execute([$subcarpeta_id, $evento_id]);
+    if (!$stmtSub->fetch()) {
+        http_response_code(400);
+        echo json_encode(['exito' => false, 'mensaje' => 'La carpeta seleccionada no pertenece al evento o no está activa.']);
+        exit;
     }
     $precio = isset($_POST['precio']) ? parsear_precio_cop($_POST['precio']) : 0;
     if ($precio === null) {

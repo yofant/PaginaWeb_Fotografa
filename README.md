@@ -48,8 +48,25 @@ JENI-HDZ/
 1. **Clona o copia** los archivos en tu servidor web (Apache/Nginx + PHP + MySQL).
 2. **Importa la base de datos:**
    ```bash
-   mysql -u tu_usuario -p jeni_hdz_gallery < database.sql
+   mysql -u tu_usuario -p < database.sql
    ```
+   `database.sql` crea y selecciona `jeni_hdz_gallery`, además de crear las tablas,
+   restricciones y datos de ejemplo. El usuario MySQL necesita permiso para crear
+   bases de datos. En phpMyAdmin, importa el archivo sin seleccionar previamente
+   una base de datos.
+
+   Para una base de datos existente anterior a las carpetas anidadas, aplica esta
+   migración solo si la columna `parent_id` todavía no existe:
+   ```bash
+   mysql -u tu_usuario -p jeni_hdz_gallery < migrations/mysql/20261212_hierarchical_event_folders.sql
+   ```
+   Para una base de datos existente, archiva fotos sin carpeta y activa la restricción
+   de asignación. No necesitas estas migraciones en una instalación nueva creada
+   con el `database.sql` actual:
+   ```bash
+   mysql -u tu_usuario -p jeni_hdz_gallery < migrations/mysql/20261212_required_photo_folders.sql
+   ```
+   Para despliegues Workers/D1, aplica `workers/migrations/0002_required_photo_folders.sql` después de las migraciones existentes.
 3. **Configura la conexión** en `php/config.php` (host, usuario, contraseña de BD).
 4. **Crea la carpeta de uploads** y dale permisos de escritura:
    ```bash

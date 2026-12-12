@@ -2,7 +2,7 @@
 /**
  * Crear subcarpeta dentro de un evento
  * Solo accesible para fotógrafa/admin
- * POST JSON: { evento_id, nombre, descripcion? }
+ * POST JSON: { evento_id, nombre, parent_id?, csrf_token }
  */
 require_once 'config.php';
 
@@ -43,12 +43,20 @@ try {
     $pdo = db_connect();
 
     $evento_id = isset($datos['evento_id']) ? (int) $datos['evento_id'] : 0;
-    $nombre = limpiar_entrada($datos['nombre'] ?? '');
-    $descripcion = limpiar_entrada($datos['descripcion'] ?? '');
+    $nombreEntrada = $datos['nombre'] ?? '';
+    $nombre = is_string($nombreEntrada) ? trim($nombreEntrada) : '';
+    $parent_id = isset($datos['parent_id']) && $datos['parent_id'] !== '' ? (int) $datos['parent_id'] : null;
 
-    if (!$evento_id || empty($nombre)) {
+    if (!$evento_id || $nombre === '' || strlen($nombre) > 150) {
         http_response_code(400);
-        echo json_encode(['exito' => false, 'mensaje' => 'Evento y nombre son requeridos.']);
+        echo json_encode(['exito' => false, 'mensaje' => 'Evento y nombre de carpeta son requeridos (máximo 150 caracteres).']);
+        exit;
+    }
+
+    $columnaParent = $pdo->query("SHOW COLUMNS FROM subcarpetas LIKE 'parent_id'");
+    if ($columnaParent->rowCount() === 0) {
+        http_response_code(503);
+        echo json_encode(['exito' => false, 'mensaje' => 'Falta aplicar la migración de carpetas jerárquicas.']);
         exit;
     }
 
@@ -61,36 +69,39 @@ try {
         exit;
     }
 
-    // Verificar que no exista ya una subcarpeta con ese nombre en ese evento
-    $stmt = $pdo->prepare("SELECT id FROM subcarpetas WHERE evento_id = ? AND nombre = ? AND activo = 1 LIMIT 1");
-    $stmt->execute([$evento_id, $nombre]);
+    if ($parent_id !== null) {
+        $stmt = $pdo->prepare("SELECT id FROM subcarpetas WHERE id = ? AND evento_id = ? AND activo = 1 LIMIT 1");
+        $stmt->execute([$parent_id, $evento_id]);
+        if (!$stmt->fetch()) {
+            http_response_code(400);
+            echo json_encode(['exito' => false, 'mensaje' => 'La carpeta principal no pertenece a este evento o ya no está activa.']);
+            exit;
+        }
+    }
+
+    $stmt = $pdo->prepare("SELECT id FROM subcarpetas WHERE evento_id = ? AND parent_id <=> ? AND nombre = ? AND activo = 1 LIMIT 1");
+    $stmt->execute([$evento_id, $parent_id, $nombre]);
     if ($stmt->fetch()) {
         http_response_code(409);
-        echo json_encode(['exito' => false, 'mensaje' => 'Ya existe una subcarpeta con ese nombre en este evento.']);
+        echo json_encode(['exito' => false, 'mensaje' => 'Ya existe una carpeta con ese nombre en este nivel.']);
         exit;
     }
 
-    $stmt = $pdo->prepare("INSERT INTO subcarpetas (evento_id, nombre, descripcion, activo) VALUES (?, ?, ?, 1)");
-    $stmt->execute([$evento_id, $nombre, $descripcion]);
+    $stmt = $pdo->prepare("INSERT INTO subcarpetas (evento_id, nombre, parent_id, activo) VALUES (?, ?, ?, 1)");
+    $stmt->execute([$evento_id, $nombre, $parent_id]);
 
     $id_subcarpeta = $pdo->lastInsertId();
 
-    // Crear carpeta física
-    $ruta_carpeta = UPLOAD_DIR . 'eventos/' . $evento_id . '/' . $id_subcarpeta . '/';
-    if (!is_dir($ruta_carpeta)) {
-        @mkdir($ruta_carpeta, 0775, true);
-    }
-
-    registrar_auditoria('crear_subcarpeta', $_SESSION['usuario_id']);
+    registrar_auditoria('crear_carpeta_evento', $_SESSION['usuario_id']);
 
     echo json_encode([
         'exito' => true,
-        'mensaje' => 'Subcarpeta creada correctamente.',
-        'subcarpeta' => [
+        'mensaje' => 'Carpeta creada correctamente.',
+        'carpeta' => [
             'id' => $id_subcarpeta,
             'evento_id' => $evento_id,
             'nombre' => $nombre,
-            'descripcion' => $descripcion
+            'parent_id' => $parent_id
         ]
     ]);
 

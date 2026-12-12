@@ -15,70 +15,55 @@
     </div>
     <div class="evento-detalle-info">
       <h2 class="section-title"><?php echo htmlspecialchars($evento['nombre'], ENT_QUOTES, 'UTF-8'); ?></h2>
-      <div class="evento-detalle-meta">
-        <span class="evento-detalle-badge"><?php echo htmlspecialchars($evento['pais'] ?? '', ENT_QUOTES, 'UTF-8'); ?></span>
-        <span>📅 <?php echo htmlspecialchars(date('d \d\e F \d\e Y', strtotime($evento['fecha'])), ENT_QUOTES, 'UTF-8'); ?></span>
-        <span>🏁 <?php echo htmlspecialchars($evento['circuito'] ?? '', ENT_QUOTES, 'UTF-8'); ?></span>
-      </div>
       <?php if (!empty($evento['descripcion'])): ?>
         <p class="evento-detalle-descripcion"><?php echo htmlspecialchars($evento['descripcion'], ENT_QUOTES, 'UTF-8'); ?></p>
       <?php endif; ?>
       <?php if ($esFotografa): ?>
         <div class="evento-detalle-acciones">
           <button type="button" class="btn btn--primary btn-editar-evento" data-id="<?php echo (int) $evento['id']; ?>">✏️ Editar evento</button>
-          <a class="btn btn--ghost" id="btnAgregarFotoEvento" href="subir-fotos.php?evento_id=<?php echo (int) $evento['id']; ?>">+ Agregar foto</a>
         </div>
       <?php endif; ?>
     </div>
   </div>
 
-  <?php if (!empty($subcarpetas)): ?>
-    <h3 class="evento-galeria-titulo">Categorías del evento</h3>
-    <div class="subcarpetas-grid" id="subcarpetasGrid">
-      <button class="subcarpeta-btn activo" data-subcarpeta="" type="button">Todas las fotos</button>
-      <?php foreach ($subcarpetas as $sub): ?>
-        <button class="subcarpeta-btn" data-subcarpeta="<?php echo (int) $sub['id']; ?>" type="button"><?php echo htmlspecialchars($sub['nombre'], ENT_QUOTES, 'UTF-8'); ?></button>
-      <?php endforeach; ?>
-    </div>
-  <?php endif; ?>
-
-  <?php if ($esFotografa): ?>
-    <div class="gestion-subcarpetas" id="gestionSubcarpetas">
-      <button class="btn btn--ghost" id="btnNuevaSubcarpeta" type="button">+ Nueva subcarpeta</button>
-      <div id="formSubcarpeta" class="form-subcarpeta" hidden>
-        <div class="form-group">
-          <label for="nuevaSubcarpetaNombre">Nombre de la subcarpeta</label>
-          <input type="text" id="nuevaSubcarpetaNombre" placeholder="Ej: Manga 1, Pits, Premiación">
-        </div>
-        <div class="form-group">
-          <label for="nuevaSubcarpetaDescripcion">Descripción (opcional)</label>
-          <input type="text" id="nuevaSubcarpetaDescripcion" placeholder="Descripción breve">
-        </div>
-        <div class="evento-detalle-acciones">
-          <button class="btn btn--primary" id="btnGuardarSubcarpeta" type="button">Crear subcarpeta</button>
-          <button class="btn btn--ghost" id="btnCancelarSubcarpeta" type="button">Cancelar</button>
-        </div>
-      </div>
-    </div>
-  <?php endif; ?>
 </article>
 
-<h3 class="evento-galeria-titulo">Fotos del evento</h3>
+<section class="evento-carpetas" id="exploradorCarpetas"
+         data-evento-id="<?php echo (int) $evento['id']; ?>"
+         data-carpeta-id="<?php echo htmlspecialchars((string) $carpetaInicial, ENT_QUOTES, 'UTF-8'); ?>"
+         aria-label="Carpetas del evento">
+  <div class="carpetas-toolbar">
+    <div class="carpetas-ruta">
+      <button type="button" class="btn btn--ghost" id="btnVolverCarpeta" hidden>← Volver atrás</button>
+      <nav id="migasCarpetas" class="migas-carpetas" aria-label="Ruta de carpetas"></nav>
+    </div>
+    <?php if ($esFotografa): ?>
+      <div class="carpetas-acciones">
+        <button type="button" class="btn btn--ghost" id="btnNuevaCarpeta">+ Crear carpeta</button>
+        <button type="button" class="btn btn--primary btn-agregar-foto-evento"
+                data-id="<?php echo (int) $evento['id']; ?>"
+                data-subcarpeta-id="" hidden>+ Subir foto aquí</button>
+        <p class="folder-upload-hint" id="indicacionSubirCarpeta" role="status">Entra a una carpeta para subir fotos.</p>
+      </div>
+      <form class="form-carpeta" id="formCarpeta" hidden>
+        <label for="nombreCarpeta" id="etiquetaNombreCarpeta">Nombre de la carpeta</label>
+        <input type="text" id="nombreCarpeta" maxlength="150" required>
+        <button class="btn btn--primary" id="btnGuardarCarpeta" type="submit">Guardar</button>
+        <button class="btn btn--ghost" id="btnCancelarCarpeta" type="button">Cancelar</button>
+      </form>
+      <p class="alerta" id="mensajeCarpetas" role="status" aria-live="polite" hidden></p>
+    <?php endif; ?>
+  </div>
+  <div class="carpetas-grid" id="carpetasGrid"></div>
+</section>
+
+<h3 class="evento-galeria-titulo" id="tituloFotosCarpeta">Entra a una carpeta para ver sus fotos</h3>
 
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "Event",
   "name": <?php echo json_encode($evento['nombre'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?>,
-  "startDate": <?php echo json_encode($evento['fecha']); ?>,
-  "location": {
-    "@type": "Place",
-    "name": <?php echo json_encode($evento['circuito'] ?? '', JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?>,
-    "address": {
-      "@type": "PostalAddress",
-      "addressCountry": <?php echo json_encode($evento['pais'] ?? '', JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?>
-    }
-  },
   "description": <?php echo json_encode($evento['descripcion'] ?? '', JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT); ?>,
   "organizer": {
     "@type": "Person",

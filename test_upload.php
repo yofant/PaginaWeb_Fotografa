@@ -16,6 +16,9 @@ $errores = [];
 $servidor = null;
 $pdo = null;
 $archivoTemporal = null;
+$eventoPruebaId = null;
+$carpetaPruebaId = null;
+$csrfToken = bin2hex(random_bytes(32));
 $sessionId = bin2hex(random_bytes(16));
 $tituloPrueba = 'Prueba de subida ' . bin2hex(random_bytes(8));
 $userAgentPrueba = 'JENI-HDZ-upload-test-' . bin2hex(random_bytes(8));
@@ -65,7 +68,33 @@ function solicitar(string $url, array $campos = [], ?string $cookie = null, stri
     return [$estado, $contenido];
 }
 
-function limpiar_prueba(?PDO $pdo, string $titulo, string $userAgent): void
+function solicitar_json(string $url, array $datos, string $cookie, string $userAgent): array
+{
+    $curl = curl_init($url);
+    curl_setopt_array($curl, [
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HEADER => false,
+        CURLOPT_TIMEOUT => 15,
+        CURLOPT_USERAGENT => $userAgent,
+        CURLOPT_COOKIE => $cookie,
+        CURLOPT_POST => true,
+        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
+        CURLOPT_POSTFIELDS => json_encode($datos),
+    ]);
+
+    $contenido = curl_exec($curl);
+    $estado = curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+    $error = curl_error($curl);
+    curl_close($curl);
+
+    if ($contenido === false) {
+        throw new RuntimeException('Falló la petición JSON: ' . $error);
+    }
+
+    return [$estado, $contenido];
+}
+
+function limpiar_prueba(?PDO $pdo, string $titulo, string $userAgent, ?int $carpetaId, ?int $eventoId): void
 {
     if ($pdo === null) {
         return;
@@ -94,14 +123,23 @@ function limpiar_prueba(?PDO $pdo, string $titulo, string $userAgent): void
     }
 
     $borrarAuditoria = $pdo->prepare(
-        'DELETE FROM auditoria_acceso WHERE accion = ? AND user_agent = ?'
+        'DELETE FROM auditoria_acceso WHERE accion IN (?, ?, ?) AND user_agent = ?'
     );
-    $borrarAuditoria->execute(['subida_foto', $userAgent]);
+    $borrarAuditoria->execute(['subida_foto', 'eliminar_carpeta_evento', 'eliminar_evento', $userAgent]);
+
+    if ($carpetaId !== null) {
+        $borrarCarpeta = $pdo->prepare('DELETE FROM subcarpetas WHERE id = ?');
+        $borrarCarpeta->execute([$carpetaId]);
+    }
+    if ($eventoId !== null) {
+        $borrarEvento = $pdo->prepare('DELETE FROM eventos WHERE id = ?');
+        $borrarEvento->execute([$eventoId]);
+    }
 }
 
 echo "=== Prueba de integración: subir foto ===\n";
 
-foreach (['curl', 'pdo_mysql', 'fileinfo'] as $extension) {
+foreach (['curl', 'pdo_mysql', 'fileinfo', 'gd'] as $extension) {
     comprobar(extension_loaded($extension), "Extensión PHP $extension disponible");
 }
 
@@ -110,10 +148,12 @@ if ($errores !== []) {
 }
 
 session_id($sessionId);
+$_SERVER['HTTP_HOST'] = 'localhost';
 require_once __DIR__ . '/php/config.php';
 $_SESSION['usuario_id'] = 1;
 $_SESSION['usuario_nombre'] = 'Usuario de prueba';
 $_SESSION['usuario_rol'] = 'fotografa';
+$_SESSION['csrf_token'] = $csrfToken;
 session_write_close();
 
 $sessionPath = session_save_path();
@@ -138,12 +178,28 @@ try {
         throw new RuntimeException('Importa database.sql o configura un usuario de prueba con id 1.');
     }
 
-    $archivoTemporal = tempnam(sys_get_temp_dir(), 'jeni-upload-test-');
-    $jpeg = base64_decode(
-        '/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAn/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCdABmX/9k=',
-        true
+    $nombreEventoPrueba = 'Prueba de carpeta ' . bin2hex(random_bytes(6));
+    $crearEvento = $pdo->prepare(
+        'INSERT INTO eventos (nombre, fecha, descripcion, activo) VALUES (?, CURRENT_DATE(), ?, 1)'
     );
-    if ($jpeg === false || file_put_contents($archivoTemporal, $jpeg) === false) {
+    $crearEvento->execute([$nombreEventoPrueba, 'Evento temporal de test_upload.php']);
+    $eventoPruebaId = (int) $pdo->lastInsertId();
+    $crearCarpeta = $pdo->prepare(
+        'INSERT INTO subcarpetas (evento_id, nombre, parent_id, activo) VALUES (?, ?, NULL, 1)'
+    );
+    $crearCarpeta->execute([$eventoPruebaId, 'Carpeta temporal de prueba']);
+    $carpetaPruebaId = (int) $pdo->lastInsertId();
+
+    $archivoTemporal = tempnam(sys_get_temp_dir(), 'jeni-upload-test-');
+    $imagenPrueba = imagecreatetruecolor(2, 2);
+    if ($imagenPrueba === false) {
+        throw new RuntimeException('No se pudo crear la imagen JPEG de prueba.');
+    }
+    $colorPrueba = imagecolorallocate($imagenPrueba, 32, 32, 32);
+    imagefill($imagenPrueba, 0, 0, $colorPrueba);
+    $jpegCreado = imagejpeg($imagenPrueba, $archivoTemporal, 85);
+    imagedestroy($imagenPrueba);
+    if (!$jpegCreado) {
         throw new RuntimeException('No se pudo preparar la imagen JPEG de prueba.');
     }
     comprobar((new finfo(FILEINFO_MIME_TYPE))->file($archivoTemporal) === 'image/jpeg', 'La imagen temporal es un JPEG válido');
@@ -158,9 +214,9 @@ try {
     $servidor = proc_open(
         [PHP_BINARY, '-S', $direccion, '-t', __DIR__],
         [
-            0 => ['file', '/dev/null', 'r'],
-            1 => ['file', '/dev/null', 'a'],
-            2 => ['file', '/dev/null', 'a'],
+            0 => ['file', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null', 'r'],
+            1 => ['file', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null', 'a'],
+            2 => ['file', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null', 'a'],
         ],
         $pipes,
         __DIR__
@@ -196,6 +252,18 @@ try {
 
     [$estado, $respuesta] = solicitar(
         $url,
+        ['evento_id' => (string) $eventoPruebaId, 'titulo' => 'Sin carpeta de destino'],
+        'PHPSESSID=' . $sessionId,
+        $userAgentPrueba
+    );
+    $json = json_decode($respuesta, true);
+    comprobar(
+        $estado === 400 && ($json['exito'] ?? true) === false,
+        'El endpoint rechaza una subida sin carpeta de destino'
+    );
+
+    [$estado, $respuesta] = solicitar(
+        $url,
         [
             'foto' => new CURLFile($archivoTemporal, 'image/jpeg', 'foto-prueba.jpg'),
             'titulo' => $tituloPrueba,
@@ -204,7 +272,8 @@ try {
             'numero_moto' => '99',
             'numero_piloto' => '1',
             'fecha_foto' => '',
-            'evento_id' => '',
+            'evento_id' => (string) $eventoPruebaId,
+            'subcarpeta_id' => (string) $carpetaPruebaId,
             'precio' => '0',
         ],
         'PHPSESSID=' . $sessionId,
@@ -212,23 +281,85 @@ try {
     );
 
     $json = json_decode($respuesta, true);
-    comprobar($estado === 200 && ($json['exito'] ?? false) === true, 'El endpoint acepta la foto JPEG autenticada');
+    comprobar(
+        $estado === 200 && ($json['exito'] ?? false) === true,
+        'El endpoint acepta la foto JPEG autenticada: HTTP ' . $estado . ' - ' . ($json['mensaje'] ?? $respuesta)
+    );
 
     if (isset($json['id'])) {
         $buscarFoto = $pdo->prepare(
-            'SELECT nombre_archivo, ruta_archivo, titulo FROM fotos WHERE id = ?'
+            'SELECT nombre_archivo, ruta_archivo, titulo, evento_id, subcarpeta_id FROM fotos WHERE id = ?'
         );
         $buscarFoto->execute([(int) $json['id']]);
         $foto = $buscarFoto->fetch();
         comprobar(
             $foto !== false
                 && $foto['titulo'] === $tituloPrueba
+                && (int) $foto['evento_id'] === $eventoPruebaId
+                && (int) $foto['subcarpeta_id'] === $carpetaPruebaId
                 && is_file(UPLOAD_DIR . basename($foto['nombre_archivo']))
                 && is_file(UPLOAD_DIR . basename($foto['ruta_archivo'])),
             'La foto y sus metadatos quedaron guardados'
         );
     } else {
         comprobar(false, 'La respuesta incluye el id de la foto creada');
+    }
+
+    if (isset($json['id'])) {
+        [$estado, $respuesta] = solicitar_json(
+            ($es_https ? 'https://' : 'http://') . $direccion . '/php/delete_subcarpeta.php',
+            [
+                'id' => $carpetaPruebaId,
+                'confirmar_contenido' => true,
+                'csrf_token' => $csrfToken,
+            ],
+            'PHPSESSID=' . $sessionId,
+            $userAgentPrueba
+        );
+        $resultadoBorrado = json_decode($respuesta, true);
+        comprobar(
+            $estado === 200 && ($resultadoBorrado['exito'] ?? false) === true,
+            'Eliminar una carpeta raíz conserva las fotos en una carpeta de recuperación'
+        );
+
+        $buscarDestino = $pdo->prepare(
+            'SELECT f.subcarpeta_id, s.nombre, s.activo
+             FROM fotos f INNER JOIN subcarpetas s ON s.id = f.subcarpeta_id
+             WHERE f.id = ? LIMIT 1'
+        );
+        $buscarDestino->execute([(int) $json['id']]);
+        $destino = $buscarDestino->fetch();
+        comprobar(
+            $destino !== false
+                && (int) $destino['subcarpeta_id'] !== $carpetaPruebaId
+                && (int) $destino['activo'] === 1
+                && strpos($destino['nombre'], 'Fotos recuperadas de ') === 0,
+            'Las fotos conservadas siguen asignadas a una carpeta activa'
+        );
+
+        [$estado, $respuesta] = solicitar_json(
+            ($es_https ? 'https://' : 'http://') . $direccion . '/php/delete_event.php',
+            ['id' => $eventoPruebaId, 'csrf_token' => $csrfToken],
+            'PHPSESSID=' . $sessionId,
+            $userAgentPrueba
+        );
+        $resultadoEvento = json_decode($respuesta, true);
+        comprobar(
+            $estado === 200 && ($resultadoEvento['exito'] ?? false) === true,
+            'Eliminar un evento archiva sus fotos sin romper la integridad de carpetas'
+        );
+        $buscarFotoArchivada = $pdo->prepare(
+            'SELECT disponible, evento_id, subcarpeta_id FROM fotos WHERE id = ? LIMIT 1'
+        );
+        $buscarFotoArchivada->execute([(int) $json['id']]);
+        $fotoArchivada = $buscarFotoArchivada->fetch();
+        comprobar(
+            $fotoArchivada !== false
+                && (int) $fotoArchivada['disponible'] === 0
+                && $fotoArchivada['evento_id'] === null
+                && $fotoArchivada['subcarpeta_id'] === null,
+            'Las fotos del evento eliminado quedan archivadas y no se muestran'
+        );
     }
 } catch (Throwable $e) {
     $mensaje = $e instanceof PDOException && strpos($e->getMessage(), '[2002]') !== false
@@ -243,7 +374,7 @@ try {
     }
 
     try {
-        limpiar_prueba($pdo, $tituloPrueba, $userAgentPrueba);
+        limpiar_prueba($pdo, $tituloPrueba, $userAgentPrueba, $carpetaPruebaId, $eventoPruebaId);
     } catch (Throwable $e) {
         $errores[] = 'No se pudo completar la limpieza: ' . $e->getMessage();
         echo "[ERROR] No se pudo completar la limpieza: " . $e->getMessage() . "\n";

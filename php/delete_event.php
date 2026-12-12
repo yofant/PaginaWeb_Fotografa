@@ -56,8 +56,12 @@ try {
         exit;
     }
 
+    $pdo->beginTransaction();
+    $stmt = $pdo->prepare("UPDATE fotos SET disponible = 0 WHERE evento_id = ?");
+    $stmt->execute([$id_evento]);
     $stmt = $pdo->prepare("DELETE FROM eventos WHERE id = ?");
     $stmt->execute([$id_evento]);
+    $pdo->commit();
 
     // Las portadas que también pertenecen a la galería deben conservar su archivo.
     if (!empty($evento['imagen_portada'])) {
@@ -93,6 +97,9 @@ try {
     ]);
 
 } catch (Exception $e) {
+    if (isset($pdo) && $pdo->inTransaction()) {
+        $pdo->rollBack();
+    }
     error_log("Error delete_event: " . $e->getMessage());
     http_response_code(500);
     echo json_encode(['exito' => false, 'mensaje' => 'Error al eliminar el evento']);

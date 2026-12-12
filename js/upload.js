@@ -92,6 +92,13 @@
         return;
       }
 
+      const eventoId = document.getElementById('evento_id').value;
+      const subcarpetaId = document.getElementById('subcarpeta_id').value;
+      if (!eventoId || !subcarpetaId) {
+        mostrarMensaje('Selecciona el evento y una carpeta de destino antes de subir fotos.', 'error');
+        return;
+      }
+
       const btn = formSubida.querySelector('button[type="submit"]');
       const textoOriginal = btn.textContent;
       const precio = window.PriceUtils.parse(document.getElementById('precio').value || '0');
@@ -108,8 +115,8 @@
         numero_moto: document.getElementById('numero_moto').value.trim(),
         numero_piloto: document.getElementById('numero_piloto').value.trim(),
         fecha_foto: document.getElementById('fecha_foto').value,
-        evento_id: document.getElementById('evento_id').value,
-        subcarpeta_id: document.getElementById('subcarpeta_id').value,
+        evento_id: eventoId,
+        subcarpeta_id: subcarpetaId,
         precio
       };
 
@@ -126,12 +133,8 @@
         formData.append('numero_moto', metadatos.numero_moto);
         formData.append('numero_piloto', metadatos.numero_piloto);
         formData.append('fecha_foto', metadatos.fecha_foto);
-        if (metadatos.evento_id) {
-          formData.append('evento_id', metadatos.evento_id);
-        }
-        if (metadatos.subcarpeta_id) {
-          formData.append('subcarpeta_id', metadatos.subcarpeta_id);
-        }
+        formData.append('evento_id', metadatos.evento_id);
+        formData.append('subcarpeta_id', metadatos.subcarpeta_id);
         formData.append('precio', metadatos.precio);
         formData.append('csrf_token', csrfToken);
 
@@ -267,7 +270,7 @@
       }
 
       if (datos.subcarpetas && datos.subcarpetas.length > 0) {
-        selectSubcarpeta.innerHTML = '<option value="">Sin subcarpeta</option>';
+        selectSubcarpeta.innerHTML = '<option value="">Selecciona carpeta destino</option>';
         datos.subcarpetas.forEach((subcarpeta) => {
           const opcion = document.createElement('option');
           opcion.value = subcarpeta.id;
@@ -277,7 +280,7 @@
         selectSubcarpeta.disabled = false;
         if (subcarpetaInicial) selectSubcarpeta.value = subcarpetaInicial;
       } else {
-        selectSubcarpeta.innerHTML = '<option value="">Sin subcarpeta (no hay creadas)</option>';
+        selectSubcarpeta.innerHTML = '<option value="">No hay carpetas; crea una desde Galería</option>';
       }
     } catch (err) {
       console.error('Error cargando subcarpetas:', err);

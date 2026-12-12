@@ -63,14 +63,19 @@ try {
         exit;
     }
 
-    // Validar evento si se proporciona
-    $evento_id = isset($datos['evento_id']) && $datos['evento_id'] !== '' ? (int) $datos['evento_id'] : null;
-    if ($evento_id !== null) {
-        $stmtEv = $pdo->prepare("SELECT id FROM eventos WHERE id = ? LIMIT 1");
-        $stmtEv->execute([$evento_id]);
-        if (!$stmtEv->fetch()) {
+    if (array_key_exists('evento_id', $datos)) {
+        $evento_id = filter_var($datos['evento_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $stmtEventoFoto = $pdo->prepare(
+            "SELECT f.evento_id, f.subcarpeta_id
+             FROM fotos f
+             INNER JOIN subcarpetas s ON s.id = f.subcarpeta_id AND s.evento_id = f.evento_id AND s.activo = 1
+             WHERE f.id = ? AND f.disponible = 1 LIMIT 1"
+        );
+        $stmtEventoFoto->execute([$id_foto]);
+        $relacionFoto = $stmtEventoFoto->fetch();
+        if ($evento_id === false || !$relacionFoto || (int) $relacionFoto['evento_id'] !== $evento_id) {
             http_response_code(400);
-            echo json_encode(['exito' => false, 'mensaje' => 'El evento seleccionado no existe.']);
+            echo json_encode(['exito' => false, 'mensaje' => 'No se puede cambiar el evento sin asignar la foto a una carpeta de ese evento.']);
             exit;
         }
     }
@@ -85,7 +90,6 @@ try {
     if (isset($datos['numero_piloto'])) { $campos[] = "numero_piloto = ?"; $valores[] = limpiar_entrada($datos['numero_piloto']); }
     if (isset($datos['fecha_foto']) && $datos['fecha_foto'] !== '') { $campos[] = "fecha_foto = ?"; $valores[] = $datos['fecha_foto']; }
     elseif (isset($datos['fecha_foto']) && $datos['fecha_foto'] === '') { $campos[] = "fecha_foto = NULL"; }
-    if (isset($datos['evento_id'])) { $campos[] = "evento_id = ?"; $valores[] = $evento_id; }
     if (isset($datos['precio'])) {
         $precio = parsear_precio_cop($datos['precio']);
         if ($precio === null) {

@@ -15,9 +15,8 @@ require_once 'includes/header.php';
         <ul>
           <li>5 fotos editadas</li>
           <li>1 Foto de obsequio</li>
-          <li>Marca de agua</li>
           <li>Alta resolución</li>
-          <li>Entrega en 1 día</li>
+          <li>Entrega en 5 días</li>
         </ul>
         <a href="contacto.php" class="btn btn--ghost">Solicitar</a>
       </div>
@@ -27,9 +26,8 @@ require_once 'includes/header.php';
         <ul>
           <li>10 fotos editadas</li>
           <li>1 Foto de obsequio</li>
-          <li>Marca de agua</li>
           <li>Alta resolución</li>
-          <li>Entrega en 1 día</li>
+          <li>Entrega en 5 días</li>
         </ul>
         <a href="contacto.php" class="btn btn--ghost">Solicitar</a>
       </div>
@@ -39,9 +37,8 @@ require_once 'includes/header.php';
         <ul>
           <li>15 fotos editadas</li>
           <li>1 Foto de obsequio</li>
-          <li>Marca de agua</li>
           <li>Alta resolución</li>
-          <li>Entrega en 1 día</li>
+          <li>Entrega en 5 días</li>
         </ul>
         <a href="contacto.php" class="btn btn--ghost">Solicitar</a>
       </div>
@@ -52,7 +49,7 @@ require_once 'includes/header.php';
           <li>2 Fotos grupales</li>
           <li>2 fotos individuales por cada integrante</li>
           <li>Persona Adicional + 20.000</li>
-          <li>Entrega en 5 días hábiles</li>
+          <li>Entrega en 5 días</li>
         </ul>
         <a href="contacto.php" class="btn btn--ghost">Solicitar</a>
       </div>

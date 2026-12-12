@@ -36,8 +36,8 @@ header('Expires: 0');
   <!-- Favicon (SVG inline) -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏍️</text></svg>">
   <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏍️</text></svg>">
-  <link rel="stylesheet" href="css/style.css?v=7">
-  <link rel="stylesheet" href="css/responsive.css?v=4">
+  <link rel="stylesheet" href="css/style.css?v=9">
+  <link rel="stylesheet" href="css/responsive.css?v=5">
   <script src="js/price.js?v=1"></script>
   <noscript><div class="alerta alerta-error">JavaScript es requerido para usar esta página.</div></noscript>
   <!-- Google Analytics (reemplazar G-XXXXXXXXXX con tu ID real) -->

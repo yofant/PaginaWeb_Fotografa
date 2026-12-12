@@ -46,9 +46,8 @@ Con el objetivo de que atesores los mejores momentos de tu vida.</p>
         <ul>
           <li>5 fotos editadas</li>
           <li>1 Foto de obsequio</li>
-          <li>Marca de agua</li>
           <li>Alta resolución</li>
-          <li>Entrega en 1 día</li>
+          <li>Entrega en 5 días</li>
         </ul>
         <a href="contacto.php" class="btn btn--ghost">Contratar</a>
       </div>
@@ -58,9 +57,8 @@ Con el objetivo de que atesores los mejores momentos de tu vida.</p>
         <ul>
           <li>10 fotos editadas</li>
           <li>1 Foto de obsequio</li>
-          <li>Marca de agua</li>
           <li>Alta resolución</li>
-          <li>Entrega en 1 día</li>
+          <li>Entrega en 5 días</li>
         </ul>
         <a href="contacto.php" class="btn btn--ghost">Contratar</a>
       </div>
@@ -70,9 +68,8 @@ Con el objetivo de que atesores los mejores momentos de tu vida.</p>
         <ul>
           <li>15 fotos editadas</li>
           <li>1 Foto de obsequio</li>
-          <li>Marca de agua</li>
           <li>Alta resolución</li>
-          <li>Entrega en 1 día</li>
+          <li>Entrega en 5 días</li>
         </ul>
         <a href="contacto.php" class="btn btn--ghost">Contratar</a>
       </div>

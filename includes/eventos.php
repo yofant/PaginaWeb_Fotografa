@@ -25,7 +25,6 @@
               <?php else: ?>
                 <span class="evento-imagen-placeholder" aria-hidden="true">🏁</span>
               <?php endif; ?>
-              <span class="evento-badge"><?php echo htmlspecialchars($ev['pais'] ?? '', ENT_QUOTES, 'UTF-8'); ?></span>
             </a>
             <?php if ($esFotografa): ?>
               <div class="evento-acciones">
@@ -36,8 +35,6 @@
           </div>
           <a class="evento-info" href="galeria.php?evento=<?php echo (int) $ev['id']; ?>">
             <h3><?php echo htmlspecialchars($ev['nombre'], ENT_QUOTES, 'UTF-8'); ?></h3>
-            <div class="evento-fecha"><span><?php echo htmlspecialchars(date('d \d\e F \d\e Y', strtotime($ev['fecha'])), ENT_QUOTES, 'UTF-8'); ?></span></div>
-            <div class="evento-lugar"><span><?php echo htmlspecialchars(($ev['circuito'] ?? '') . ', ' . ($ev['pais'] ?? ''), ENT_QUOTES, 'UTF-8'); ?></span></div>
             <p class="evento-descripcion"><?php echo htmlspecialchars($ev['descripcion'] ?? '', ENT_QUOTES, 'UTF-8'); ?></p>
           </a>
           <?php if ($esFotografa): ?>
@@ -65,29 +62,11 @@
           <input type="text" id="eventoNombre" name="nombre" required placeholder="Ej: Gran Premio de México 2026">
         </div>
         <div class="form-group">
-          <label for="eventoFecha">Fecha</label>
-          <input type="date" id="eventoFecha" name="fecha" required>
-        </div>
-        <div class="form-group">
-          <label for="eventoCircuito">Circuito</label>
-          <input type="text" id="eventoCircuito" name="circuito" placeholder="Ej: Autódromo Hermanos Rodríguez">
-        </div>
-        <div class="form-group">
-          <label for="eventoPais">País</label>
-          <input type="text" id="eventoPais" name="pais" placeholder="Ej: México">
-        </div>
-        <div class="form-group">
           <label for="eventoDescripcion">Descripción</label>
           <textarea id="eventoDescripcion" name="descripcion" rows="3" placeholder="Describe el evento..."></textarea>
         </div>
         <div class="form-group">
-          <label for="eventoFotoExistente">Usar una foto existente como portada</label>
-          <select id="eventoFotoExistente">
-            <option value="">Seleccionar una foto de la galería</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label for="eventoImagenPortada">O subir una imagen nueva</label>
+          <label for="eventoImagenPortada">Imagen de portada</label>
           <input type="file" id="eventoImagenPortada" name="imagen_portada" accept="image/jpeg, image/png, image/webp">
           <input type="hidden" id="eventoImagenPortadaNombre" name="imagen_portada_nombre" value="">
           <div id="vistaPreviaPortada" class="vista-previa-portada" aria-live="polite"></div>
@@ -114,6 +93,7 @@
       <h3 id="tituloModalAgregarFoto">Agregar foto al evento</h3>
       <form id="formAgregarFotoEvento">
         <input type="hidden" id="fotoEventoId" name="evento_id">
+        <input type="hidden" id="fotoSubcarpetaId" name="subcarpeta_id">
         <div class="form-group"><label for="agregarFotoArchivo">Seleccionar imagen</label><input type="file" id="agregarFotoArchivo" name="foto" accept="image/jpeg, image/png, image/webp" required></div>
         <div class="form-group"><label for="agregarFotoTitulo">Título de la foto</label><input type="text" id="agregarFotoTitulo" name="titulo" required placeholder="Título de la foto"></div>
         <div class="form-group"><label for="agregarFotoDescripcion">Descripción</label><textarea id="agregarFotoDescripcion" name="descripcion" rows="2" placeholder="Describe la foto..."></textarea></div>

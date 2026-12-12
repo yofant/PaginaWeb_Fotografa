@@ -126,7 +126,10 @@ export default {
         return errorResponse('Token CSRF inválido', 403);
       }
       const id = Number(eventoIdMatch[1]);
-      await env.DB.prepare('DELETE FROM eventos WHERE id = ?').bind(id).run();
+      await env.DB.batch([
+        env.DB.prepare('UPDATE fotos SET disponible = 0 WHERE evento_id = ?').bind(id),
+        env.DB.prepare('DELETE FROM eventos WHERE id = ?').bind(id),
+      ]);
       return json({ exito: true, mensaje: 'Evento eliminado' }, 200, corsHeaders);
     }
 
@@ -178,11 +181,20 @@ export default {
       const eventoId = url.searchParams.get('evento');
       const subcarpetaId = url.searchParams.get('subcarpeta');
       const color = url.searchParams.get('color');
-      let sql = 'SELECT * FROM fotos WHERE disponible = 1';
+      if (!subcarpetaId) {
+        return json({ exito: true, fotos: [], total: 0 }, 200, corsHeaders);
+      }
+      if (!/^\d+$/.test(subcarpetaId)) {
+        return errorResponse('La carpeta seleccionada no es válida', 400);
+      }
+      let sql = `SELECT f.* FROM fotos f
+                 INNER JOIN subcarpetas s ON s.id = f.subcarpeta_id
+                   AND s.evento_id = f.evento_id AND s.activo = 1
+                 WHERE f.disponible = 1 AND s.id = ?`;
       const params: unknown[] = [];
-      if (eventoId) { sql += ' AND evento_id = ?'; params.push(eventoId); }
-      if (subcarpetaId) { sql += ' AND subcarpeta_id = ?'; params.push(subcarpetaId); }
-      if (color) { sql += ' AND color_predominante = ?'; params.push(color); }
+      params.push(Number(subcarpetaId));
+      if (eventoId) { sql += ' AND f.evento_id = ?'; params.push(Number(eventoId)); }
+      if (color) { sql += ' AND f.color_predominante = ?'; params.push(color); }
       sql += ' ORDER BY fecha_subida DESC';
       const { results } = await env.DB.prepare(sql).bind(...params).all();
       return json({ exito: true, fotos: results, total: results.length }, 200, corsHeaders);
@@ -201,6 +213,18 @@ export default {
       if (!nombre_archivo || !ruta_archivo) {
         return errorResponse('nombre_archivo y ruta_archivo son requeridos', 400);
       }
+      const eventoId = Number(evento_id);
+      const subcarpetaId = Number(subcarpeta_id);
+      if (!Number.isSafeInteger(eventoId) || eventoId < 1
+          || !Number.isSafeInteger(subcarpetaId) || subcarpetaId < 1) {
+        return errorResponse('Selecciona el evento y una carpeta de destino', 400);
+      }
+      const carpeta = await env.DB.prepare(
+        'SELECT id FROM subcarpetas WHERE id = ? AND evento_id = ? AND activo = 1'
+      ).bind(subcarpetaId, eventoId).first();
+      if (!carpeta) {
+        return errorResponse('La carpeta seleccionada no pertenece a un evento activo', 400);
+      }
       const info = await env.DB.prepare(
         `INSERT INTO fotos
          (nombre_archivo, ruta_archivo, nombre_original, titulo, descripcion,
@@ -210,8 +234,8 @@ export default {
       ).bind(
         nombre_archivo, ruta_archivo, nombre_original ?? null, titulo ?? null,
         descripcion ?? null, color_predominante ?? null, numero_moto ?? null,
-        numero_piloto ?? null, fecha_foto ?? null, evento_id ?? null,
-        subcarpeta_id ?? null, precio ?? 0, subido_por ?? null
+        numero_piloto ?? null, fecha_foto ?? null, eventoId,
+        subcarpetaId, precio ?? 0, subido_por ?? null
       ).run();
       return json({ exito: true, id: info.meta.last_row_id, mensaje: 'Foto registrada' }, 201, corsHeaders);
     }

@@ -27,6 +27,8 @@ try {
                        f.color_predominante, f.numero_moto, f.numero_piloto, f.fecha_foto, 
                        f.precio, f.vistas, f.evento_id, f.subcarpeta_id, f.subido_por, e.nombre AS evento_nombre
                 FROM fotos f
+                INNER JOIN subcarpetas s ON s.id = f.subcarpeta_id
+                    AND s.evento_id = f.evento_id AND s.activo = 1
                 LEFT JOIN eventos e ON f.evento_id = e.id
                 WHERE f.disponible = 1";
     } else {
@@ -34,6 +36,8 @@ try {
                        f.color_predominante, f.numero_moto, f.numero_piloto, f.fecha_foto, 
                        f.precio, f.vistas, f.evento_id, f.subcarpeta_id, f.subido_por, e.nombre AS evento_nombre
                 FROM fotos f
+                INNER JOIN subcarpetas s ON s.id = f.subcarpeta_id
+                    AND s.evento_id = f.evento_id AND s.activo = 1
                 LEFT JOIN eventos e ON f.evento_id = e.id
                 WHERE f.disponible = 1";
     }
@@ -119,8 +123,24 @@ try {
             echo json_encode(['exito' => false, 'mensaje' => 'La subcarpeta seleccionada no es válida.']);
             exit;
         }
+        $sqlSubcarpeta = $evento_id !== ''
+            ? "SELECT id FROM subcarpetas WHERE id = ? AND evento_id = ? AND activo = 1 LIMIT 1"
+            : "SELECT id FROM subcarpetas WHERE id = ? AND activo = 1 LIMIT 1";
+        $stmtSubcarpeta = $pdo->prepare($sqlSubcarpeta);
+        $parametrosSubcarpeta = $evento_id !== '' ? [$subcarpeta_id, $evento_id] : [$subcarpeta_id];
+        $stmtSubcarpeta->execute($parametrosSubcarpeta);
+        if (!$stmtSubcarpeta->fetch()) {
+            http_response_code(404);
+            echo json_encode(['exito' => false, 'mensaje' => 'La carpeta seleccionada no existe o no pertenece al evento.']);
+            exit;
+        }
         $sql .= " AND f.subcarpeta_id = ?";
         $params[] = $subcarpeta_id;
+    }
+
+    if ($subcarpeta_id === '' && $idsEntrada === '') {
+        echo json_encode(['exito' => true, 'total' => 0, 'fotos' => []]);
+        exit;
     }
 
     $precio_min = trim((string) ($_GET['precio_min'] ?? ''));

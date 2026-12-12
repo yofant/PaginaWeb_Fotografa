@@ -5,7 +5,7 @@ $esFotografa = !empty($_SESSION['usuario_id'])
     && in_array($_SESSION['usuario_rol'] ?? '', ['fotografa', 'admin'], true);
 $evento = null;
 $eventos = [];
-$subcarpetas = [];
+$carpetaInicial = '';
 $errorEventos = false;
 $parametroEvento = isset($_GET['evento']) ? trim((string) $_GET['evento']) : '';
 $eventoId = null;
@@ -15,6 +15,13 @@ if ($parametroEvento !== '') {
     if ($eventoId === false) {
         header('Location: galeria.php', true, 302);
         exit;
+    }
+    if (isset($_GET['carpeta_id']) && $_GET['carpeta_id'] !== '') {
+        $carpetaInicial = filter_var($_GET['carpeta_id'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($carpetaInicial === false || $eventoId === null) {
+            header('Location: galeria.php' . ($eventoId ? '?evento=' . $eventoId : ''), true, 302);
+            exit;
+        }
     }
 }
 
@@ -40,14 +47,9 @@ try {
             header('Location: galeria.php', true, 302);
             exit;
         }
-        $stmtSubcarpetas = $pdo->prepare(
-            'SELECT id, nombre, descripcion FROM subcarpetas WHERE evento_id = ? AND activo = 1 ORDER BY nombre ASC'
-        );
-        $stmtSubcarpetas->execute([$eventoId]);
-        $subcarpetas = $stmtSubcarpetas->fetchAll();
     } else {
         $stmtEventos = $pdo->query(
-            "SELECT $columnasEvento FROM eventos WHERE activo = 1 ORDER BY fecha DESC"
+            "SELECT $columnasEvento FROM eventos WHERE activo = 1 ORDER BY fecha_creacion DESC, id DESC"
         );
         $eventos = $stmtEventos->fetchAll();
     }
@@ -137,8 +139,9 @@ require_once __DIR__ . '/includes/header.php';
 <?php endif; ?>
 
 <?php if ($evento): ?>
-  <script src="js/gallery.js?v=10"></script>
+  <script src="js/gallery.js?v=12"></script>
+  <script src="js/folders.js?v=2"></script>
 <?php endif; ?>
-<script src="js/events.js?v=3"></script>
+<script src="js/events.js?v=4"></script>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

@@ -84,6 +84,10 @@
   // Si estamos en la página de detalle de evento, filtrar por ese evento
   if (galeriaGrid && galeriaGrid.dataset.eventoId) {
     filtrosIniciales.evento_id = galeriaGrid.dataset.eventoId;
+    const exploradorCarpetas = document.getElementById('exploradorCarpetas');
+    if (exploradorCarpetas && exploradorCarpetas.dataset.carpetaId) {
+      filtrosIniciales.subcarpeta_id = exploradorCarpetas.dataset.carpetaId;
+    }
   }
   let filtrosActivos = { ...filtrosIniciales };
   let solicitudFotos = 0;
@@ -122,7 +126,11 @@
 
       fotos = datos.fotos;
       if (contenedorVacio) {
-        contenedorVacio.textContent = 'No se encontraron fotos que coincidan con los filtros seleccionados.';
+        const enEvento = Boolean(galeriaGrid.dataset.eventoId);
+        const enCarpeta = Boolean(filtrosActivos.subcarpeta_id);
+        contenedorVacio.textContent = enEvento
+          ? (enCarpeta ? 'Esta carpeta aún no tiene fotos.' : 'Las fotografías están dentro de sus carpetas.')
+          : 'No se encontraron fotos que coincidan con los filtros seleccionados.';
       }
       renderizar(fotos);
     } catch (error) {
@@ -467,12 +475,6 @@
             <input type="date" id="editFotoFecha" name="fecha_foto">
           </div>
           <div class="form-group">
-            <label for="editFotoEvento">Evento</label>
-            <select id="editFotoEvento" name="evento_id">
-              <option value="">Sin evento</option>
-            </select>
-          </div>
-          <div class="form-group">
             <label for="editFotoPrecio">Precio (COP)</label>
             <input type="text" id="editFotoPrecio" name="precio" inputmode="numeric" data-price-input autocomplete="off" placeholder="Ej. 10.000">
           </div>
@@ -485,27 +487,6 @@
       </div>
     `;
     document.body.appendChild(modal);
-
-    // Cargar eventos en el select
-    async function cargarEventosModal() {
-      const select = document.getElementById('editFotoEvento');
-      if (!select) return;
-      try {
-        const resp = await fetch('php/get_events.php');
-        const datos = await resp.json();
-        if (datos.exito) {
-          datos.eventos.forEach((e) => {
-            const op = document.createElement('option');
-            op.value = e.id;
-            op.textContent = e.nombre + ' (' + e.fecha + ')';
-            select.appendChild(op);
-          });
-        }
-      } catch (err) {
-        console.error(err);
-      }
-    }
-    cargarEventosModal();
 
     // Cerrar modal
     document.getElementById('cerrarModalEdicionFoto').addEventListener('click', cerrarModalEdicionFoto);
@@ -541,7 +522,6 @@
         numero_moto: document.getElementById('editFotoNumeroMoto').value,
         numero_piloto: document.getElementById('editFotoNumeroPiloto').value,
         fecha_foto: document.getElementById('editFotoFecha').value || null,
-        evento_id: document.getElementById('editFotoEvento').value || null,
         precio,
         csrf_token: csrfToken
       };
@@ -586,7 +566,6 @@
     document.getElementById('editFotoNumeroMoto').value = foto.numero_moto || '';
     document.getElementById('editFotoNumeroPiloto').value = foto.numero_piloto || '';
     document.getElementById('editFotoFecha').value = foto.fecha_foto || '';
-    document.getElementById('editFotoEvento').value = foto.evento_id || '';
     document.getElementById('editFotoPrecio').value = window.PriceUtils.format(foto.precio);
     modal.style.display = 'flex';
   }

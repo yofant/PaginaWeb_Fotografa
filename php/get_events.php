@@ -35,7 +35,7 @@ try {
         $sql .= " AND activo = 1";
     }
 
-    $sql .= " ORDER BY fecha DESC";
+    $sql .= " ORDER BY fecha_creacion DESC, id DESC";
 
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);

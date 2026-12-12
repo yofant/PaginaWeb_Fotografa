@@ -42,16 +42,13 @@ try {
     $pdo = db_connect();
 
     $nombre = limpiar_entrada($datos['nombre'] ?? '');
-    $fecha = !empty($datos['fecha']) ? $datos['fecha'] : null;
-    $circuito = isset($datos['circuito']) ? limpiar_entrada($datos['circuito']) : null;
-    $pais = isset($datos['pais']) ? limpiar_entrada($datos['pais']) : null;
     $descripcion = isset($datos['descripcion']) ? limpiar_entrada($datos['descripcion']) : null;
     $imagen_portada = isset($datos['imagen_portada']) ? limpiar_entrada($datos['imagen_portada']) : null;
     $activo = isset($datos['activo']) ? (int) $datos['activo'] : 1;
 
-    if (empty($nombre) || !$fecha) {
+    if (empty($nombre)) {
         http_response_code(400);
-        echo json_encode(['exito' => false, 'mensaje' => 'Nombre y fecha son requeridos.']);
+        echo json_encode(['exito' => false, 'mensaje' => 'El nombre del evento es requerido.']);
         exit;
     }
 
@@ -75,17 +72,17 @@ try {
 
     if ($tiene_imagen_portada) {
         $stmt = $pdo->prepare("INSERT INTO eventos 
-            (nombre, fecha, circuito, pais, descripcion, imagen_portada, activo, fecha_creacion) 
-            VALUES (?, ?, ?, ?, ?, ?, ?, NOW())");
+            (nombre, fecha, descripcion, imagen_portada, activo, fecha_creacion)
+            VALUES (?, ?, ?, ?, ?, NOW())");
         $stmt->execute([
-            $nombre, $fecha, $circuito, $pais, $descripcion, $imagen_portada, $activo
+            $nombre, date('Y-m-d'), $descripcion, $imagen_portada, $activo
         ]);
     } else {
         $stmt = $pdo->prepare("INSERT INTO eventos 
-            (nombre, fecha, circuito, pais, descripcion, activo, fecha_creacion) 
-            VALUES (?, ?, ?, ?, ?, ?, NOW())");
+            (nombre, fecha, descripcion, activo, fecha_creacion)
+            VALUES (?, ?, ?, ?, NOW())");
         $stmt->execute([
-            $nombre, $fecha, $circuito, $pais, $descripcion, $activo
+            $nombre, date('Y-m-d'), $descripcion, $activo
         ]);
     }
 
