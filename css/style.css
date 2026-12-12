@@ -909,7 +909,7 @@ header.scrolled {
   height: 100%;
   object-fit: cover;
   display: block;
-  pointer-events: none;
+  pointer-events: auto;
   user-select: none;
   transition: transform 700ms var(--ease-out);
 }
@@ -1029,6 +1029,20 @@ header.scrolled {
 }
 
 /* ===== Página de Eventos ===== */
+.eventos-seccion {
+  margin-bottom: var(--space-12);
+}
+.eventos-seccion-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+.eventos-seccion-heading .section-title,
+.eventos-seccion-heading .section-subtitle {
+  margin-bottom: var(--space-2);
+}
 .eventos-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
@@ -1049,6 +1063,11 @@ header.scrolled {
   box-shadow: var(--shadow-primary-lg);
   transform: translateY(-6px);
 }
+.evento-imagen > a {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
 
 .evento-imagen {
   position: relative;
@@ -1062,6 +1081,15 @@ header.scrolled {
   height: 100%;
   object-fit: cover;
   transition: transform 600ms var(--ease-out);
+}
+.evento-imagen-placeholder {
+  display: flex;
+  min-height: 220px;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-primary);
+  font-size: 2rem;
+  background: linear-gradient(145deg, var(--color-surface), var(--color-bg));
 }
 
 .evento-card:hover .evento-imagen img {
@@ -1083,7 +1111,10 @@ header.scrolled {
 }
 
 .evento-info {
+  display: block;
   padding: var(--space-5);
+  color: inherit;
+  text-decoration: none;
 }
 
 .evento-info h3 {
@@ -1116,6 +1147,36 @@ header.scrolled {
   font-size: 0.9rem;
   line-height: 1.5;
   margin: var(--space-4) 0 0 0;
+}
+.evento-card-admin {
+  padding: 0 var(--space-5) var(--space-5);
+}
+.evento-card-admin .btn {
+  min-height: 44px;
+}
+.evento-detalle-nav {
+  margin-bottom: var(--space-4);
+}
+.vista-previa-portada {
+  margin-top: var(--space-3);
+}
+.evento-portada-preview {
+  display: block;
+  width: 100%;
+  max-height: 200px;
+  object-fit: cover;
+  border: 2px solid var(--color-primary);
+  border-radius: var(--radius-md);
+}
+.form-subcarpeta {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+.form-subcarpeta[hidden] {
+  display: none;
 }
 
 /* ===== Carrito fijo y panel lateral ===== */
@@ -2674,6 +2735,7 @@ input, textarea, select {
   left: 0;
   width: 100%;
   height: 100%;
+  height: 100dvh;
   background: rgba(0, 0, 0, 0.8);
   display: flex;
   align-items: center;
@@ -2689,6 +2751,7 @@ input, textarea, select {
   width: 100%;
   max-width: 560px;
   max-height: 90vh;
+  max-height: 90dvh;
   overflow-y: auto;
   position: relative;
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
@@ -2754,6 +2817,10 @@ input, textarea, select {
   border-radius: var(--radius-lg);
   overflow: hidden;
   border: 1px solid var(--color-border);
+  background: var(--color-bg);
+}
+.evento-detalle-imagen .evento-imagen-placeholder {
+  min-height: 400px;
 }
 .evento-detalle-imagen img {
   width: 100%;
@@ -2810,6 +2877,9 @@ input, textarea, select {
   }
   .evento-detalle-imagen img {
     height: 250px;
+  }
+  .evento-detalle-imagen .evento-imagen-placeholder {
+    min-height: 250px;
   }
   .evento-detalle-info .section-title {
     font-size: 1.8rem;

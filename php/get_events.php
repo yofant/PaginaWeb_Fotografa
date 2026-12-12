@@ -41,11 +41,20 @@ try {
     $stmt->execute($params);
     $eventos = $stmt->fetchAll();
 
-    // Asegurar que imagen_portada exista en la respuesta
+    // No inferir una portada a partir de las fotos asociadas al evento.
     foreach ($eventos as &$ev) {
         if (!isset($ev['imagen_portada'])) {
             $ev['imagen_portada'] = null;
         }
+        $rutaPortada = str_replace('\\', '/', trim((string) $ev['imagen_portada']));
+        if ($rutaPortada === ''
+            || preg_match('~^https?://~i', $rutaPortada)
+            || strpos($rutaPortada, '/') === 0
+            || (strpos($rutaPortada, 'assets/') === 0 && is_file(dirname(__DIR__) . '/' . $rutaPortada))
+            || (strpos($rutaPortada, 'assets/') !== 0 && is_file(UPLOAD_DIR . basename($rutaPortada)))) {
+            continue;
+        }
+        $ev['imagen_portada'] = null;
     }
     unset($ev);
 

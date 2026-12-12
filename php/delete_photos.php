@@ -96,6 +96,16 @@ try {
     // Borrar archivos físicos solo después de confirmar la eliminación en BD
     $directorioBase = realpath(rtrim(UPLOAD_DIR, '/\\'));
     $archivosPendientes = [];
+    $nombresPortadas = [];
+    try {
+        $stmtPortadas = $pdo->query("SELECT imagen_portada FROM eventos WHERE imagen_portada IS NOT NULL AND imagen_portada <> ''");
+        foreach ($stmtPortadas->fetchAll(PDO::FETCH_COLUMN) as $portada) {
+            $nombresPortadas[] = basename(str_replace('\\', '/', (string) $portada));
+        }
+    } catch (Exception $e) {
+        error_log('No se pudieron comprobar las portadas asociadas a las fotos: ' . $e->getMessage());
+    }
+
     foreach ($fotos as $foto) {
         $nombres = array_filter([
             $foto['ruta_archivo'] ?? null,
@@ -116,6 +126,9 @@ try {
         }
 
         foreach (array_unique($candidatos) as $rutaArchivo) {
+            if (in_array(basename($rutaArchivo), $nombresPortadas, true)) {
+                continue;
+            }
             $rutaReal = realpath($rutaArchivo);
             if (
                 $rutaReal !== false

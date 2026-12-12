@@ -38,6 +38,23 @@ try {
                 WHERE f.disponible = 1";
     }
 
+    $idsEntrada = trim((string) ($_GET['ids'] ?? ''));
+    if ($idsEntrada !== '') {
+        $ids = explode(',', $idsEntrada);
+        $idsValidados = [];
+        foreach ($ids as $idEntrada) {
+            $idValidado = filter_var($idEntrada, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($idValidado === false || in_array($idValidado, $idsValidados, true)) {
+                http_response_code(400);
+                echo json_encode(['exito' => false, 'mensaje' => 'La selección de fotos no es válida.']);
+                exit;
+            }
+            $idsValidados[] = $idValidado;
+        }
+        $sql .= ' AND f.id IN (' . implode(',', array_fill(0, count($idsValidados), '?')) . ')';
+        $params = array_merge($params, $idsValidados);
+    }
+
     // Los campos de texto usan los mismos nombres que el formulario de subida.
     $color = trim((string) ($_GET['color_predominante'] ?? $_GET['color'] ?? ''));
     if ($color !== '') {
@@ -108,21 +125,22 @@ try {
 
     $precio_min = trim((string) ($_GET['precio_min'] ?? ''));
     $precio_max = trim((string) ($_GET['precio_max'] ?? ''));
-    if (($precio_min !== '' && (!is_numeric($precio_min) || (float) $precio_min < 0))
-        || ($precio_max !== '' && (!is_numeric($precio_max) || (float) $precio_max < 0))
-        || ($precio_min !== '' && $precio_max !== '' && (float) $precio_min > (float) $precio_max)
-    ) {
+    $precioMinimo = $precio_min === '' ? null : parsear_precio_cop($precio_min);
+    $precioMaximo = $precio_max === '' ? null : parsear_precio_cop($precio_max);
+    if (($precio_min !== '' && $precioMinimo === null)
+        || ($precio_max !== '' && $precioMaximo === null)
+        || ($precioMinimo !== null && $precioMaximo !== null && $precioMinimo > $precioMaximo)) {
         http_response_code(400);
         echo json_encode(['exito' => false, 'mensaje' => 'El rango de precios no es válido.']);
         exit;
     }
     if ($precio_min !== '') {
         $sql .= " AND f.precio >= ?";
-        $params[] = (float) $precio_min;
+        $params[] = $precioMinimo;
     }
     if ($precio_max !== '') {
         $sql .= " AND f.precio <= ?";
-        $params[] = (float) $precio_max;
+        $params[] = $precioMaximo;
     }
 
     $sql .= " ORDER BY f.fecha_subida DESC";
@@ -139,6 +157,7 @@ try {
     foreach ($fotos as &$foto) {
         $foto['url_imagen'] = $ruta_aplicacion . '/assets/uploads/' . $foto['ruta_archivo'];
         $foto['url_miniatura'] = $foto['url_imagen'];
+        $foto['precio'] = parsear_precio_cop((string) $foto['precio']);
     }
     unset($foto);
 

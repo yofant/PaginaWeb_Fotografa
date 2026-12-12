@@ -59,11 +59,28 @@ try {
     $stmt = $pdo->prepare("DELETE FROM eventos WHERE id = ?");
     $stmt->execute([$id_evento]);
 
-    // Borrar imagen de portada del disco
+    // Las portadas que también pertenecen a la galería deben conservar su archivo.
     if (!empty($evento['imagen_portada'])) {
-        $ruta_portada = UPLOAD_DIR . $evento['imagen_portada'];
-        if (file_exists($ruta_portada)) {
-            @unlink($ruta_portada);
+        $rutaGuardada = str_replace('\\', '/', (string) $evento['imagen_portada']);
+        $nombrePortada = basename($rutaGuardada);
+        $stmtFoto = $pdo->prepare(
+            'SELECT 1 FROM fotos WHERE disponible = 1 AND (ruta_archivo IN (?, ?) OR nombre_archivo IN (?, ?)) LIMIT 1'
+        );
+        $stmtFoto->execute([
+            $rutaGuardada,
+            $nombrePortada,
+            $rutaGuardada,
+            $nombrePortada
+        ]);
+        $stmtOtraPortada = $pdo->prepare(
+            'SELECT 1 FROM eventos WHERE imagen_portada IN (?, ?) LIMIT 1'
+        );
+        $stmtOtraPortada->execute([$rutaGuardada, $nombrePortada]);
+        if (!$stmtFoto->fetch() && !$stmtOtraPortada->fetch()) {
+            $ruta_portada = UPLOAD_DIR . $nombrePortada;
+            if (is_file($ruta_portada) && !unlink($ruta_portada)) {
+                error_log('No se pudo eliminar el archivo de portada: ' . $nombrePortada);
+            }
         }
     }
 

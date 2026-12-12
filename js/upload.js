@@ -94,6 +94,11 @@
 
       const btn = formSubida.querySelector('button[type="submit"]');
       const textoOriginal = btn.textContent;
+      const precio = window.PriceUtils.parse(document.getElementById('precio').value || '0');
+      if (precio === null) {
+        mostrarMensaje('Ingresa un precio válido usando solo números y separadores de miles.', 'error');
+        return;
+      }
       btn.textContent = 'Subiendo...';
       btn.disabled = true;
       const metadatos = {
@@ -105,7 +110,7 @@
         fecha_foto: document.getElementById('fecha_foto').value,
         evento_id: document.getElementById('evento_id').value,
         subcarpeta_id: document.getElementById('subcarpeta_id').value,
-        precio: document.getElementById('precio').value || 0
+        precio
       };
 
       let exitosas = 0;

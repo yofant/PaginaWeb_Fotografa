@@ -74,6 +74,53 @@ function limpiar_entrada($datos) {
 }
 
 /**
+ * Convierte precios escritos con separadores de miles a pesos enteros.
+ */
+function parsear_precio_cop($valor) {
+    if (is_int($valor)) {
+        return $valor >= 0 ? $valor : null;
+    }
+    if (is_float($valor)) {
+        return is_finite($valor) && $valor >= 0 && floor($valor) === $valor && $valor <= PHP_INT_MAX
+            ? (int) $valor
+            : null;
+    }
+    if (!is_string($valor)) {
+        return null;
+    }
+
+    $normalizado = trim($valor);
+    if ($normalizado === '') {
+        return null;
+    }
+    if (preg_match('/^(?:\d{1,3}(?:[.,]\d{3})+|\d+)[.,]00$/', $normalizado)) {
+        $normalizado = preg_replace('/[.,]00$/', '', $normalizado);
+    }
+
+    $digitos = preg_replace('/[.,\s\x{00A0}\x{202F}]/u', '', $normalizado);
+    if (!is_string($digitos) || $digitos === '' || !ctype_digit($digitos)) {
+        return null;
+    }
+    $digitos = ltrim($digitos, '0');
+    if ($digitos === '') {
+        return 0;
+    }
+
+    $precio = filter_var($digitos, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+    return $precio === false ? null : $precio;
+}
+
+/**
+ * Formatea un precio entero en el formato colombiano de pesos.
+ */
+function formatear_precio_cop($valor) {
+    if (!is_numeric($valor) || !is_finite((float) $valor) || (float) $valor < 0) {
+        return '—';
+    }
+    return number_format((float) $valor, 0, ',', '.');
+}
+
+/**
  * Genera token CSRF simple
  */
 function generar_token_csrf() {

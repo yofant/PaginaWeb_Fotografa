@@ -60,7 +60,7 @@ require_once 'includes/header.php';
           </div>
           <div class="form-group">
             <label for="precio">Precio (COP)</label>
-            <input type="number" id="precio" name="precio" min="0" step="1" placeholder="Ej. 10000 (10.000 COP)">
+            <input type="text" id="precio" name="precio" inputmode="numeric" data-price-input autocomplete="off" placeholder="Ej. 10.000">
           </div>
         </div>
         <div class="form-group" style="grid-column:1/-1;">
@@ -76,6 +76,6 @@ require_once 'includes/header.php';
 </section>
 
 <script>window.csrfToken = '<?php echo generar_token_csrf(); ?>';</script>
-<script src="js/upload.js?v=6"></script>
+<script src="js/upload.js?v=7"></script>
 
 <?php require_once 'includes/footer.php'; ?>

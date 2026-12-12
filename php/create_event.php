@@ -64,6 +64,15 @@ try {
         $tiene_imagen_portada = false;
     }
 
+    if (!$tiene_imagen_portada && !empty($imagen_portada)) {
+        http_response_code(503);
+        echo json_encode([
+            'exito' => false,
+            'mensaje' => 'La base de datos no permite guardar la imagen de portada. Actualiza su esquema e inténtalo de nuevo.'
+        ]);
+        exit;
+    }
+
     if ($tiene_imagen_portada) {
         $stmt = $pdo->prepare("INSERT INTO eventos 
             (nombre, fecha, circuito, pais, descripcion, imagen_portada, activo, fecha_creacion) 

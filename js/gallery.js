@@ -46,6 +46,7 @@
   const btnAnteriorLB = document.getElementById('lbAnterior');
   const btnSiguienteLB = document.getElementById('lbSiguiente');
   const imgLB = document.getElementById('lbImagen');
+  const infoLB = document.getElementById('lbInfo');
 
   // Estado de selección múltiple
   const seleccionados = new Set();
@@ -190,6 +191,10 @@
         if (e.target.classList.contains('btn-eliminar-foto') || e.target.closest('.btn-eliminar-foto')) return;
         if (e.target.tagName === 'INPUT' && e.target.type === 'checkbox') return;
         const id = parseInt(this.dataset.id, 10);
+        if (e.target.closest('img')) {
+          abrirLightbox(id);
+          return;
+        }
         const foto = fotos.find((f) => f.id === id);
         if (!puedeAdministrarFotos() && foto) window.agregarAlCarrito(foto);
       });
@@ -469,7 +474,7 @@
           </div>
           <div class="form-group">
             <label for="editFotoPrecio">Precio (COP)</label>
-            <input type="number" id="editFotoPrecio" name="precio" min="0" step="1" placeholder="Ej. 10000 (10.000 COP)">
+            <input type="text" id="editFotoPrecio" name="precio" inputmode="numeric" data-price-input autocomplete="off" placeholder="Ej. 10.000">
           </div>
           <div id="mensajeEdicionFoto" class="alerta" style="display:none; margin-top:var(--space-3);"></div>
           <div style="display:flex; gap:var(--space-3); margin-top:var(--space-5); justify-content:flex-end;">
@@ -518,6 +523,15 @@
       btnSubmit.disabled = true;
       const mensajeDiv = document.getElementById('mensajeEdicionFoto');
       mensajeDiv.style.display = 'none';
+      const precio = window.PriceUtils.parse(document.getElementById('editFotoPrecio').value || '0');
+      if (precio === null) {
+        mensajeDiv.textContent = 'Ingresa un precio válido usando solo números y separadores de miles.';
+        mensajeDiv.className = 'alerta alerta-error';
+        mensajeDiv.style.display = 'block';
+        btnSubmit.disabled = false;
+        btnSubmit.textContent = textoOriginal;
+        return;
+      }
 
       const datos = {
         id: parseInt(document.getElementById('editFotoId').value),
@@ -528,7 +542,7 @@
         numero_piloto: document.getElementById('editFotoNumeroPiloto').value,
         fecha_foto: document.getElementById('editFotoFecha').value || null,
         evento_id: document.getElementById('editFotoEvento').value || null,
-        precio: document.getElementById('editFotoPrecio').value || 0,
+        precio,
         csrf_token: csrfToken
       };
 
@@ -573,7 +587,7 @@
     document.getElementById('editFotoNumeroPiloto').value = foto.numero_piloto || '';
     document.getElementById('editFotoFecha').value = foto.fecha_foto || '';
     document.getElementById('editFotoEvento').value = foto.evento_id || '';
-    document.getElementById('editFotoPrecio').value = foto.precio || '';
+    document.getElementById('editFotoPrecio').value = window.PriceUtils.format(foto.precio);
     modal.style.display = 'flex';
   }
 
@@ -630,7 +644,11 @@
   function mostrarFotoLightbox(index) {
     const foto = fotosParaLightbox[index];
     if (!foto) return;
-    imgLB.src = foto.ruta_archivo || '';
+    imgLB.src = foto.url_imagen || '';
+    imgLB.alt = foto.titulo || 'Vista previa de fotografía';
+    if (infoLB) {
+      infoLB.textContent = [foto.titulo, foto.descripcion].filter(Boolean).join(' — ');
+    }
   }
 
   // Eventos globales del lightbox

@@ -86,7 +86,16 @@ try {
     if (isset($datos['fecha_foto']) && $datos['fecha_foto'] !== '') { $campos[] = "fecha_foto = ?"; $valores[] = $datos['fecha_foto']; }
     elseif (isset($datos['fecha_foto']) && $datos['fecha_foto'] === '') { $campos[] = "fecha_foto = NULL"; }
     if (isset($datos['evento_id'])) { $campos[] = "evento_id = ?"; $valores[] = $evento_id; }
-    if (isset($datos['precio'])) { $campos[] = "precio = ?"; $valores[] = max(0, (float) $datos['precio']); }
+    if (isset($datos['precio'])) {
+        $precio = parsear_precio_cop($datos['precio']);
+        if ($precio === null) {
+            http_response_code(400);
+            echo json_encode(['exito' => false, 'mensaje' => 'El precio no es válido. Escribe el valor en pesos enteros.']);
+            exit;
+        }
+        $campos[] = "precio = ?";
+        $valores[] = $precio;
+    }
 
     if (empty($campos)) {
         http_response_code(400);

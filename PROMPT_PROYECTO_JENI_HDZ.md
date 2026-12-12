@@ -107,7 +107,7 @@ JENI-HDZ/
 ├── contacto.php           # Formulario de contacto
 ├── login.php              # Acceso de la fotógrafa
 ├── subir-fotos.php        # Panel privado de subida de fotos
-├── eventos.php            # Página de eventos (imagen, fecha, lugar)
+├── includes/eventos.php   # Eventos integrados en la página de galería
 ├── database.sql           # Esquema y datos de ejemplo (MySQL/MariaDB)
 ├── README.md              # Guía de instalación y uso
 ├── PROMPT_PROYECTO_JENI_HDZ.md  # Este archivo (prompt completo)
@@ -171,7 +171,7 @@ JENI-HDZ/
 | **Nosotros** | Historia de la fotógrafa y compromiso | `nosotros.php` |
 | **Paquetes** | 4 paquetes fotográficos con precios y entregas | `paquetes.php` |
 | **Galería** | Fotos con filtros (color, moto, piloto, fecha, evento) + registro facial | `galeria.php` |
-| **Eventos** | Listado de eventos con imagen, fecha y lugar | `eventos.php` |
+| **Galería** | Fotografías, filtros, eventos y detalles de cada evento | `galeria.php` |
 | **Contacto** | Formulario con validación de Términos y declaración de piloto | `contacto.php` |
 | **Login** | Acceso privado de la fotógrafa | `login.php` |
 | **Subir Fotos** | Panel privado para subir imágenes con metadatos y marca de agua | `subir-fotos.php` |
@@ -299,7 +299,7 @@ Clic derecho → Bloqueo visual → PrintScreen → Bloqueo visual → Marca de 
 
 ## 15. ARCHIVOS CREADOS EN ESTE PROYECTO
 
-**Páginas PHP:** `index.php`, `nosotros.php`, `paquetes.php`, `galeria.php`, `eventos.php`, `contacto.php`, `login.php`, `subir-fotos.php`.
+**Páginas PHP:** `index.php`, `nosotros.php`, `paquetes.php`, `galeria.php`, `contacto.php`, `login.php`, `subir-fotos.php`.
 
 **CSS:** `css/style.css`, `css/responsive.css`.
 

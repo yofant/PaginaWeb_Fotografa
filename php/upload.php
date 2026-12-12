@@ -77,7 +77,13 @@ try {
             exit;
         }
     }
-    $precio = isset($_POST['precio']) ? max(0, (float) $_POST['precio']) : 0.0;
+    $precio = isset($_POST['precio']) ? parsear_precio_cop($_POST['precio']) : 0;
+    if ($precio === null) {
+        ob_clean();
+        http_response_code(400);
+        echo json_encode(['exito' => false, 'mensaje' => 'El precio no es válido. Escribe el valor en pesos enteros.']);
+        exit;
+    }
 
     // Validar archivo
     if (!isset($_FILES['foto']) || !isset($_FILES['foto']['tmp_name']) || $_FILES['foto']['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($_FILES['foto']['tmp_name'])) {

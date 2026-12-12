@@ -71,6 +71,15 @@ try {
         $tiene_imagen_portada = false;
     }
 
+    if (!$tiene_imagen_portada && $imagen_portada !== null && $imagen_portada !== '') {
+        http_response_code(503);
+        echo json_encode([
+            'exito' => false,
+            'mensaje' => 'La base de datos no permite guardar la imagen de portada. Actualiza su esquema e inténtalo de nuevo.'
+        ]);
+        exit;
+    }
+
     if ($imagen_portada !== null && $tiene_imagen_portada) { $campos[] = "imagen_portada = ?"; $valores[] = $imagen_portada; }
     if ($activo !== null) { $campos[] = "activo = ?"; $valores[] = $activo; }
 

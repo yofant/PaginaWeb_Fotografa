@@ -99,7 +99,7 @@
       }
     })();
   </script>
-  <script src="js/cart.js?v=13"></script>
+  <script src="js/cart.js?v=14"></script>
   <script src="js/main.js"></script>
   <script>
     // Modal de aceptación de piloto

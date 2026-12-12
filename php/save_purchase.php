@@ -136,14 +136,14 @@ try {
 
     $total_calc = 0;
     foreach ($fotos_seleccionadas as $f) {
-        if (!is_numeric($f['precio']) || !is_finite((float) $f['precio']) || (float) $f['precio'] < 0) {
+        $precio = parsear_precio_cop((string) $f['precio']);
+        if ($precio === null) {
             throw new RuntimeException('Una foto seleccionada tiene un precio no válido.');
         }
         $titulo_foto = trim(html_entity_decode((string) ($f['titulo'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?: 'Sin título';
         $nombre_archivo = trim((string) ($f['nombre_original'] ?? '')) ?: (string) ($f['nombre_archivo'] ?? 'Archivo no disponible');
         $nombre_archivo = html_entity_decode($nombre_archivo, ENT_QUOTES | ENT_HTML5, 'UTF-8');
-        $precio = (float) $f['precio'];
-        $precio_fmt = "COP $" . number_format($precio, 0, ',', '.');
+        $precio_fmt = "COP $" . formatear_precio_cop($precio);
 
         $lineas[] = "• *Foto #" . $f['id'] . "* — " . $titulo_foto;
         $lineas[] = "  Archivo: " . $nombre_archivo;
@@ -155,7 +155,7 @@ try {
     }
 
     $lineas[] = $sep;
-    $lineas[] = "*Total: COP $" . number_format($total_calc, 0, ',', '.') . "*";
+    $lineas[] = "*Total: COP $" . formatear_precio_cop($total_calc) . "*";
     $lineas[] = "";
     $lineas[] = "Evento: Moto Velocidad";
     $lineas[] = "Página: " . $url_aplicacion;

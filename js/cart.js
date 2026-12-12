@@ -7,6 +7,7 @@
   'use strict';
 
   let carrito = [];
+  let sincronizacionPrecios = null;
   let errorInicialCarrito = '';
   try {
     const carritoGuardado = JSON.parse(localStorage.getItem('jeni_carrito') || '[]');
@@ -53,8 +54,48 @@
       || (typeof item.precio !== 'number' && typeof item.precio !== 'string')
       || (typeof item.precio === 'string' && item.precio.trim() === '')
     ) return null;
-    const precio = Number(item.precio);
-    return Number.isFinite(precio) && precio >= 0 ? precio : null;
+    return window.PriceUtils.parse(item.precio);
+  }
+
+  function sincronizarPreciosCarrito() {
+    if (sincronizacionPrecios) return sincronizacionPrecios;
+    if (carrito.length === 0) return Promise.resolve();
+
+    sincronizacionPrecios = (async function () {
+      const ids = carrito.map(obtenerIdFoto);
+      if (ids.some((id) => id === null) || new Set(ids).size !== ids.length) {
+        throw new Error('La selección guardada contiene fotos inválidas o repetidas.');
+      }
+
+      const fotosActualizadas = [];
+      for (let indice = 0; indice < ids.length; indice += 100) {
+        const lote = ids.slice(indice, indice + 100);
+        const respuesta = await fetch('php/get_photos.php?ids=' + encodeURIComponent(lote.join(',')), {
+          credentials: 'same-origin'
+        });
+        const datos = await respuesta.json();
+        if (!respuesta.ok || !datos.exito || !Array.isArray(datos.fotos)) {
+          throw new Error(datos.mensaje || 'No se pudieron verificar los precios actuales.');
+        }
+        fotosActualizadas.push(...datos.fotos);
+      }
+
+      const fotosPorId = new Map(fotosActualizadas.map((foto) => [Number(foto.id), foto]));
+      const carritoActualizado = carrito.map((item) => {
+        const fotoActual = fotosPorId.get(obtenerIdFoto(item));
+        if (!fotoActual || window.PriceUtils.parse(fotoActual.precio) === null) {
+          throw new Error('Una foto seleccionada ya no está disponible o tiene un precio inválido.');
+        }
+        return { ...item, ...fotoActual, precio: window.PriceUtils.parse(fotoActual.precio) };
+      });
+
+      carrito = carritoActualizado;
+      guardar();
+    })().finally(function () {
+      sincronizacionPrecios = null;
+    });
+
+    return sincronizacionPrecios;
   }
 
   function guardar() {
@@ -152,12 +193,12 @@
         precioEl.className = 'item-precio-unitario';
         precioEl.textContent = precio === null
           ? 'Precio no disponible'
-          : 'Precio unitario · COP $' + formatearCOP(precio);
+          : 'Precio unitario · COP $' + window.PriceUtils.format(precio);
         const subtotalEl = document.createElement('p');
         subtotalEl.className = 'item-subtotal';
         subtotalEl.textContent = precio === null
           ? 'Subtotal no disponible'
-          : 'COP $' + formatearCOP(precio);
+          : 'COP $' + window.PriceUtils.format(precio);
         const precios = document.createElement('div');
         precios.className = 'item-precios';
         precios.append(precioEl, subtotalEl);
@@ -176,10 +217,10 @@
     }
 
     if (totalCarrito) {
-      totalCarrito.textContent = totalValido ? 'COP $' + formatearCOP(total) : 'Total no disponible';
+      totalCarrito.textContent = totalValido ? 'COP $' + window.PriceUtils.format(total) : 'Total no disponible';
     }
     if (checkoutTotal) {
-      checkoutTotal.textContent = totalValido ? 'COP $' + formatearCOP(total) : 'Total no disponible';
+      checkoutTotal.textContent = totalValido ? 'COP $' + window.PriceUtils.format(total) : 'Total no disponible';
     }
   }
 
@@ -221,20 +262,32 @@
   };
 
   if (btnWhatsApp) {
-    btnWhatsApp.addEventListener('click', function () {
+    btnWhatsApp.addEventListener('click', async function () {
       if (carrito.length === 0) {
         mostrarErrorFinalizarCompra('Seleccione al menos una foto antes de continuar.');
         return;
       }
 
-      if (carrito.some((foto) => !obtenerIdFoto(foto) || obtenerPrecio(foto) === null)) {
+      if (carrito.some((foto) => !obtenerIdFoto(foto))) {
         mostrarErrorFinalizarCompra('Hay una foto con datos incompletos o precio no válido. Quítela y agréguela de nuevo.');
         return;
       }
 
-      if (errorFinalizarCompra) errorFinalizarCompra.hidden = true;
-      if (errorCarrito) errorCarrito.hidden = true;
-      cambiarVistaFinalizar(true);
+      btnWhatsApp.disabled = true;
+      try {
+        await sincronizarPreciosCarrito();
+        if (carrito.some((foto) => obtenerPrecio(foto) === null)) {
+          throw new Error('Hay una foto con precio no válido. Quítela y agréguela de nuevo.');
+        }
+        if (errorFinalizarCompra) errorFinalizarCompra.hidden = true;
+        if (errorCarrito) errorCarrito.hidden = true;
+        cambiarVistaFinalizar(true);
+      } catch (error) {
+        console.error('Error verificando los precios del carrito:', error);
+        mostrarErrorFinalizarCompra(error.message || 'No se pudieron verificar los precios actuales.');
+      } finally {
+        btnWhatsApp.disabled = false;
+      }
     });
   }
 
@@ -431,16 +484,14 @@
   actualizarContador();
   renderizar();
   if (errorInicialCarrito) mostrarErrorFinalizarCompra(errorInicialCarrito);
+  if (carrito.length > 0) {
+    sincronizarPreciosCarrito().catch((error) => {
+      console.error('No se pudieron actualizar los precios guardados:', error);
+      mostrarErrorFinalizarCompra(error.message || 'No se pudieron verificar los precios actuales.');
+    });
+  }
 
 })();
-
-function formatearCOP(valor) {
-  const num = Number(valor);
-  if (!Number.isFinite(num)) return '—';
-  return new Intl.NumberFormat('es-CO', {
-    maximumFractionDigits: 0
-  }).format(num);
-}
 
 function escapeHtml(texto) {
   if (!texto) return '';

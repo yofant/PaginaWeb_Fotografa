@@ -66,15 +66,33 @@ try {
     $stmt = $pdo->prepare("UPDATE fotos SET disponible = 0 WHERE id = ?");
     $stmt->execute([$id_foto]);
 
-    // Borrar archivos físicos
-    $ruta_archivo = UPLOAD_DIR . $foto['ruta_archivo'];
-    if (file_exists($ruta_archivo)) {
-        @unlink($ruta_archivo);
+    $portadas = [];
+    try {
+        $stmtPortadas = $pdo->query("SELECT imagen_portada FROM eventos WHERE imagen_portada IS NOT NULL AND imagen_portada <> ''");
+        foreach ($stmtPortadas->fetchAll(PDO::FETCH_COLUMN) as $portada) {
+            $portadas[] = basename(str_replace('\\', '/', (string) $portada));
+        }
+    } catch (Exception $e) {
+        error_log('No se pudieron comprobar las portadas asociadas a la foto: ' . $e->getMessage());
     }
-    // Borrar también la versión original si existe
-    $ruta_original = UPLOAD_DIR . basename($foto['ruta_archivo']);
-    if ($ruta_original !== $ruta_archivo && file_exists($ruta_original)) {
-        @unlink($ruta_original);
+
+    $rutaRelativa = str_replace('\\', '/', (string) $foto['ruta_archivo']);
+    $nombresFoto = array_unique([
+        basename($rutaRelativa),
+        basename(preg_replace('/^wm_/', '', basename($rutaRelativa)))
+    ]);
+    $esPortada = count(array_intersect($nombresFoto, $portadas)) > 0;
+
+    if (!$esPortada) {
+        $rutasArchivos = array_unique([
+            UPLOAD_DIR . basename($rutaRelativa),
+            UPLOAD_DIR . basename(preg_replace('/^wm_/', '', basename($rutaRelativa)))
+        ]);
+        foreach ($rutasArchivos as $rutaArchivo) {
+            if (is_file($rutaArchivo) && !unlink($rutaArchivo)) {
+                error_log('No se pudo eliminar el archivo físico de la foto: ' . basename($rutaArchivo));
+            }
+        }
     }
 
     registrar_auditoria('eliminar_foto', $_SESSION['usuario_id']);
