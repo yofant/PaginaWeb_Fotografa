@@ -46,6 +46,7 @@
   const btnAnteriorLB = document.getElementById('lbAnterior');
   const btnSiguienteLB = document.getElementById('lbSiguiente');
   const imgLB = document.getElementById('lbImagen');
+  const nombreArchivoLB = document.getElementById('lbNombreArchivo');
   const infoLB = document.getElementById('lbInfo');
 
   // Estado de selección múltiple
@@ -625,6 +626,16 @@
     if (!foto) return;
     imgLB.src = foto.url_imagen || '';
     imgLB.alt = foto.titulo || 'Vista previa de fotografía';
+    if (nombreArchivoLB) {
+      const nombreArchivo = [
+        foto.nombre_original,
+        foto.nombre_archivo,
+        foto.titulo
+      ].find((nombre) => typeof nombre === 'string' && nombre.trim());
+      nombreArchivoLB.textContent = nombreArchivo
+        ? nombreArchivo.trim()
+        : 'Nombre de archivo no disponible';
+    }
     if (infoLB) {
       infoLB.textContent = [foto.titulo, foto.descripcion].filter(Boolean).join(' — ');
     }

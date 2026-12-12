@@ -132,6 +132,7 @@ require_once __DIR__ . '/includes/header.php';
     <button type="button" id="lbAnterior" class="lb-btn lb-prev" aria-label="Foto anterior">&#10094;</button>
     <div class="lb-contenedor">
       <img id="lbImagen" src="" alt="Vista previa">
+      <div id="lbNombreArchivo" class="lb-nombre-archivo" aria-live="polite"></div>
       <div id="lbInfo" class="lb-info"></div>
     </div>
     <button type="button" id="lbSiguiente" class="lb-btn lb-next" aria-label="Foto siguiente">&#10095;</button>
@@ -139,7 +140,7 @@ require_once __DIR__ . '/includes/header.php';
 <?php endif; ?>
 
 <?php if ($evento): ?>
-  <script src="js/gallery.js?v=12"></script>
+  <script src="js/gallery.js?v=13"></script>
   <script src="js/folders.js?v=2"></script>
 <?php endif; ?>
 <script src="js/events.js?v=4"></script>

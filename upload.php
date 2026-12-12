@@ -73,7 +73,8 @@ try {
 
     $archivo = $_FILES['foto'];
     $extension = strtolower(pathinfo($archivo['name'], PATHINFO_EXTENSION));
-    $nombre_original = limpiar_entrada($archivo['name'] ?? '');
+    $nombre_original = basename(str_replace('\\', '/', (string) ($archivo['name'] ?? '')));
+    $nombre_original = trim((string) preg_replace('/[\x00-\x1F\x7F]/', '', $nombre_original));
 
     if (!in_array($extension, ALLOWED_EXTENSIONS, true)) {
         http_response_code(400);

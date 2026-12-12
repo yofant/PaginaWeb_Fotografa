@@ -265,7 +265,7 @@ try {
     [$estado, $respuesta] = solicitar(
         $url,
         [
-            'foto' => new CURLFile($archivoTemporal, 'image/jpeg', 'foto-prueba.jpg'),
+            'foto' => new CURLFile($archivoTemporal, 'image/jpeg', 'DSC_0482.JPG'),
             'titulo' => $tituloPrueba,
             'descripcion' => 'Imagen temporal generada por test_upload.php',
             'color_predominante' => 'Morado',
@@ -288,18 +288,20 @@ try {
 
     if (isset($json['id'])) {
         $buscarFoto = $pdo->prepare(
-            'SELECT nombre_archivo, ruta_archivo, titulo, evento_id, subcarpeta_id FROM fotos WHERE id = ?'
+            'SELECT nombre_archivo, ruta_archivo, nombre_original, titulo, evento_id, subcarpeta_id FROM fotos WHERE id = ?'
         );
         $buscarFoto->execute([(int) $json['id']]);
         $foto = $buscarFoto->fetch();
         comprobar(
             $foto !== false
+                && $foto['nombre_original'] === 'DSC_0482.JPG'
+                && ($json['nombre_original'] ?? null) === 'DSC_0482.JPG'
                 && $foto['titulo'] === $tituloPrueba
                 && (int) $foto['evento_id'] === $eventoPruebaId
                 && (int) $foto['subcarpeta_id'] === $carpetaPruebaId
                 && is_file(UPLOAD_DIR . basename($foto['nombre_archivo']))
                 && is_file(UPLOAD_DIR . basename($foto['ruta_archivo'])),
-            'La foto y sus metadatos quedaron guardados'
+            'La foto, el nombre original y sus metadatos quedaron guardados'
         );
     } else {
         comprobar(false, 'La respuesta incluye el id de la foto creada');
