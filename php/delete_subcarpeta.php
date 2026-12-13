@@ -1,10 +1,10 @@
 <?php
+require_once __DIR__ . '/config.php';
 /**
  * Eliminar carpeta (soft delete y mover su contenido al nivel superior)
  * Solo accesible para fotógrafa/admin
  * POST JSON: { id }
  */
-require_once 'config.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -127,13 +127,9 @@ try {
         'id' => $id_subcarpeta
     ]);
 
-} catch (Exception $e) {
+} catch (Throwable $e) {
     if (isset($pdo) && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    error_log("Error delete_subcarpeta: " . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(['exito' => false, 'mensaje' => 'Error al eliminar la subcarpeta']);
+    responder_error_json($e, 'Error delete_subcarpeta', 'No se pudo eliminar la carpeta.');
 }
-
-?>

@@ -1,11 +1,11 @@
 <?php
+require_once __DIR__ . '/config.php';
 /**
  * Obtener lista de eventos para filtros y formularios
  * Soporta filtro por ID individual: ?id=1
  */
-require_once 'config.php';
 
-header('Content-Type: application/json');
+header('Content-Type: application/json; charset=utf-8');
 
 try {
     $pdo = db_connect();
@@ -49,7 +49,8 @@ try {
         $rutaPortada = str_replace('\\', '/', trim((string) $ev['imagen_portada']));
         if ($rutaPortada === ''
             || preg_match('~^https?://~i', $rutaPortada)
-            || strpos($rutaPortada, '/') === 0
+            || (strpos($rutaPortada, '/') === 0
+                && is_file(rtrim((string) ($_SERVER['DOCUMENT_ROOT'] ?? ''), '/\\') . rawurldecode((string) parse_url($rutaPortada, PHP_URL_PATH))))
             || (strpos($rutaPortada, 'assets/') === 0 && is_file(dirname(__DIR__) . '/' . $rutaPortada))
             || (strpos($rutaPortada, 'assets/') !== 0 && is_file(UPLOAD_DIR . basename($rutaPortada)))) {
             continue;
@@ -59,9 +60,6 @@ try {
     unset($ev);
 
     echo json_encode(['exito' => true, 'eventos' => $eventos]);
-} catch (Exception $e) {
-    http_response_code(500);
-    echo json_encode(['exito' => false, 'mensaje' => 'Error al obtener eventos']);
+} catch (Throwable $e) {
+    responder_error_json($e, 'Error get_events', 'No se pudieron obtener los eventos.');
 }
-
-?>

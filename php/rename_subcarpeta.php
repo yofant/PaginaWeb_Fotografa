@@ -1,9 +1,9 @@
 <?php
+require_once __DIR__ . '/config.php';
 /**
  * Renombrar una carpeta de evento.
  * Solo accesible para fotógrafa/admin.
  */
-require_once 'config.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -75,8 +75,6 @@ try {
     registrar_auditoria('renombrar_carpeta_evento', $_SESSION['usuario_id']);
 
     echo json_encode(['exito' => true, 'mensaje' => 'Carpeta renombrada correctamente.']);
-} catch (Exception $e) {
-    error_log('Error rename_subcarpeta: ' . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(['exito' => false, 'mensaje' => 'Error al renombrar la carpeta.']);
+} catch (Throwable $e) {
+    responder_error_json($e, 'Error rename_subcarpeta', 'No se pudo renombrar la carpeta.');
 }

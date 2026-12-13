@@ -1,11 +1,11 @@
 <?php
+require_once __DIR__ . '/config.php';
 /**
  * Editar metadatos de una foto de la galería
  * Solo accesible para la fotógrafa autenticada (rol fotografa/admin)
  */
-require_once 'config.php';
 
-header('Content-Type: application/json');
+header('Content-Type: application/json; charset=utf-8');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -120,10 +120,6 @@ try {
         'id' => $id_foto
     ]);
 
-} catch (Exception $e) {
-    error_log("Error edit_photo: " . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(['exito' => false, 'mensaje' => 'Error al editar la foto']);
+} catch (Throwable $e) {
+    responder_error_json($e, 'Error edit_photo', 'No se pudo editar la foto.');
 }
-
-?>

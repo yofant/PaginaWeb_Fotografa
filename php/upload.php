@@ -1,4 +1,8 @@
 <?php
+require_once __DIR__ . '/config.php';
+
+header('Content-Type: application/json; charset=utf-8');
+
 /**
  * Subida de fotos por la fotógrafa
  * ISO/IEC 27001: Validación de entradas, control de archivos, auditoría
@@ -10,14 +14,10 @@ ini_set('log_errors', 1);
 // Capturar cualquier output accidental antes del JSON
 ob_start();
 
-// Convertir warnings/notices de PHP en excepciones para capturarlos en JSON
+// Convertir warnings/notices de PHP en excepciones para capturarlos en JSON.
 set_error_handler(function ($errno, $errstr, $errfile, $errline) {
     throw new ErrorException($errstr, 0, $errno, $errfile, $errline);
 });
-
-require_once 'config.php';
-
-header('Content-Type: application/json');
 
 // Verificar autenticación
 if (empty($_SESSION['usuario_id'])) {
@@ -40,6 +40,17 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 try {
+    if (!extension_loaded('gd')) {
+        error_log('No está cargada la extensión GD requerida para la subida de fotos.');
+        ob_clean();
+        http_response_code(503);
+        echo json_encode([
+            'exito' => false,
+            'mensaje' => 'El servidor no tiene activa la extensión GD necesaria para aplicar la marca de agua.'
+        ]);
+        exit;
+    }
+
     $pdo = db_connect();
 
     // Validar campos
@@ -119,6 +130,17 @@ try {
     }
 
     $ruta_archivo_marca_agua = __DIR__ . '/../assets/uploads/marca de agua.png';
+    if (!is_file($ruta_archivo_marca_agua) || !is_readable($ruta_archivo_marca_agua)) {
+        error_log('No existe o no se puede leer el archivo de marca de agua: ' . $ruta_archivo_marca_agua);
+        ob_clean();
+        http_response_code(503);
+        echo json_encode([
+            'exito' => false,
+            'mensaje' => 'No está disponible la marca de agua necesaria para subir fotos.'
+        ]);
+        exit;
+    }
+
     $funciones_gd = [
         'image/jpeg' => ['imagecreatefromjpeg', 'imagejpeg'],
         'image/png' => ['imagecreatefrompng', 'imagepng'],
@@ -128,21 +150,37 @@ try {
         && function_exists($funciones_gd[$mime_real][0])
         && function_exists($funciones_gd[$mime_real][1])
         && function_exists('imagecreatefrompng');
-    if (!$funciones_imagen_disponibles || !is_readable($ruta_archivo_marca_agua)) {
-        error_log('No están disponibles las funciones GD requeridas o no se puede leer assets/uploads/marca de agua.png.');
+    if (!$funciones_imagen_disponibles) {
+        error_log('Faltan funciones GD para procesar el tipo de imagen: ' . $mime_real);
         ob_clean();
         http_response_code(503);
         echo json_encode([
             'exito' => false,
-            'mensaje' => 'No se puede aplicar la marca de agua. Verifica que GD esté habilitado y que exista la imagen de marca de agua.'
+            'mensaje' => 'El servidor no puede procesar este formato de imagen con la marca de agua.'
         ]);
         exit;
     }
 
-    if (!is_dir(UPLOAD_DIR) && !mkdir(UPLOAD_DIR, 0775, true) && !is_dir(UPLOAD_DIR)) {
+    if (!is_dir(UPLOAD_DIR)) {
+        try {
+            $directorioCreado = mkdir(UPLOAD_DIR, 0775, true);
+        } catch (Throwable $e) {
+            error_log('No se pudo crear el directorio de subida: ' . UPLOAD_DIR . ' (' . $e->getMessage() . ')');
+            $directorioCreado = false;
+        }
+        if (!$directorioCreado && !is_dir(UPLOAD_DIR)) {
+            error_log('No se pudo crear el directorio de subida: ' . UPLOAD_DIR);
+            ob_clean();
+            http_response_code(503);
+            echo json_encode(['exito' => false, 'mensaje' => 'El almacenamiento de imágenes no está disponible.']);
+            exit;
+        }
+    }
+    if (!is_dir(UPLOAD_DIR) || !is_writable(UPLOAD_DIR)) {
+        error_log('El directorio de subida no existe o no tiene permisos de escritura: ' . UPLOAD_DIR);
         ob_clean();
-        http_response_code(500);
-        echo json_encode(['exito' => false, 'mensaje' => 'No se pudo preparar la carpeta de uploads.']);
+        http_response_code(503);
+        echo json_encode(['exito' => false, 'mensaje' => 'El almacenamiento de imágenes no está disponible.']);
         exit;
     }
 
@@ -245,16 +283,11 @@ try {
         'nombre_original' => $nombre_original
     ]);
 
-} catch (Exception $e) {
+} catch (Throwable $e) {
     error_log("Error subida: " . $e->getMessage());
     ob_clean();
-    http_response_code(500);
-    echo json_encode([
-        'exito' => false,
-        'mensaje' => 'Error del servidor: ' . $e->getMessage(),
-        'archivo' => $e->getFile(),
-        'linea' => $e->getLine()
-    ]);
+    http_response_code((int) $e->getCode() === 503 ? 503 : 500);
+    echo json_encode(['exito' => false, 'mensaje' => 'No se pudo completar la subida de la foto.']);
 }
 
 /**
@@ -326,4 +359,3 @@ function generar_marca_de_agua($origen, $destino, $ruta_marca_agua) {
     imagedestroy($marca);
     return true;
 }
-?>

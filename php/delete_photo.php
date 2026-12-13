@@ -1,11 +1,11 @@
 <?php
+require_once __DIR__ . '/config.php';
 /**
  * Eliminar una foto de la galería (soft-delete)
  * Solo accesible para la fotógrafa autenticada (rol fotografa/admin)
  */
-require_once 'config.php';
 
-header('Content-Type: application/json');
+header('Content-Type: application/json; charset=utf-8');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' && $_SERVER['REQUEST_METHOD'] !== 'DELETE') {
     http_response_code(405);
@@ -103,10 +103,6 @@ try {
         'id' => $id_foto
     ]);
 
-} catch (Exception $e) {
-    error_log("Error delete_photo: " . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(['exito' => false, 'mensaje' => 'Error al eliminar la foto']);
+} catch (Throwable $e) {
+    responder_error_json($e, 'Error delete_photo', 'No se pudo eliminar la foto.');
 }
-
-?>

@@ -1,11 +1,11 @@
 <?php
+require_once __DIR__ . '/config.php';
 /**
  * Obtener fotos de la galería con filtros
  * ISO/IEC 23026: Localización oportuna de información
  */
-require_once 'config.php';
 
-header('Content-Type: application/json');
+header('Content-Type: application/json; charset=utf-8');
 
 try {
     $pdo = db_connect();
@@ -187,9 +187,6 @@ try {
         'fotos' => $fotos
     ]);
 
-} catch (Exception $e) {
-    error_log("Error get_photos: " . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(['exito' => false, 'mensaje' => 'Error al obtener fotos']);
+} catch (Throwable $e) {
+    responder_error_json($e, 'Error get_photos', 'No se pudieron obtener las fotos.');
 }
-?>

@@ -1,9 +1,9 @@
 <?php
+require_once __DIR__ . '/config.php';
 /**
  * Guardar intención de compra y generar mensaje de WhatsApp
  * Los usuarios son redirigidos a WhatsApp para finalizar la compra
  */
-require_once 'config.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -188,10 +188,6 @@ try {
         'total' => $total_calc
     ]);
 
-} catch (Exception $e) {
-    error_log("Error save_purchase: " . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(['exito' => false, 'mensaje' => 'Error al procesar la compra']);
+} catch (Throwable $e) {
+    responder_error_json($e, 'Error save_purchase', 'No se pudo procesar la compra.');
 }
-
-?>

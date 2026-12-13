@@ -1,10 +1,10 @@
 <?php
+require_once __DIR__ . '/config.php';
 /**
  * Crear subcarpeta dentro de un evento
  * Solo accesible para fotógrafa/admin
  * POST JSON: { evento_id, nombre, parent_id?, csrf_token }
  */
-require_once 'config.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -105,10 +105,6 @@ try {
         ]
     ]);
 
-} catch (Exception $e) {
-    error_log("Error create_subcarpeta: " . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(['exito' => false, 'mensaje' => 'Error al crear la subcarpeta']);
+} catch (Throwable $e) {
+    responder_error_json($e, 'Error create_subcarpeta', 'No se pudo crear la carpeta.');
 }
-
-?>

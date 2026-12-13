@@ -27,14 +27,14 @@ header('Expires: 0');
     $protocolo = $es_seguro ? 'https://' : 'http://';
   ?>
   <meta property="og:url" content="<?php echo htmlspecialchars($protocolo . ($_SERVER['HTTP_HOST'] ?? 'localhost') . ($_SERVER['REQUEST_URI'] ?? '')); ?>">
-  <meta property="og:image" content="<?php echo htmlspecialchars(APP_URL . '/assets/images/og-image.jpg'); ?>">
+  <meta property="og:image" content="<?php echo htmlspecialchars(APP_URL . '/assets/uploads/jeni.jpg'); ?>">
   <meta property="og:locale" content="es_CO">
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="<?php echo isset($titulo_pagina) ? htmlspecialchars($titulo_pagina) : 'JENI HDZ'; ?> - Fotografía Moto Velocidad">
   <meta name="twitter:description" content="<?php echo isset($meta_descripcion) ? htmlspecialchars($meta_descripcion) : 'JENI HDZ - Fotógrafa especializada en moto velocidad.'; ?>">
   <!-- Favicon (SVG inline) -->
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏍️</text></svg>">
+  <link rel="icon" type="image/svg+xml" href="<?php echo htmlspecialchars(APP_BASE_PATH . '/favicon.svg'); ?>">
   <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏍️</text></svg>">
   <link rel="stylesheet" href="css/style.css?v=10">
   <link rel="stylesheet" href="css/responsive.css?v=5">
@@ -62,7 +62,7 @@ header('Expires: 0');
       "@type": "PostalAddress",
       "addressCountry": "CO"
     },
-    "image": "<?php echo htmlspecialchars(APP_URL . '/assets/images/og-image.jpg'); ?>",
+    "image": "<?php echo htmlspecialchars(APP_URL . '/assets/uploads/jeni.jpg'); ?>",
     "priceRange": "$$"
   }
   </script>

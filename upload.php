@@ -282,4 +282,3 @@ function generar_marca_de_agua($origen, $destino, $texto_marca) {
     imagedestroy($im);
     return true;
 }
-?>

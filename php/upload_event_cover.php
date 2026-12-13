@@ -1,8 +1,8 @@
 <?php
+require_once __DIR__ . '/config.php';
 /**
  * Sube exclusivamente una portada de evento; no crea una foto de galería.
  */
-require_once 'config.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -32,9 +32,9 @@ try {
     }
 
     $archivo = $_FILES['foto'];
-    if ($archivo['size'] <= 0 || $archivo['size'] > MAX_FILE_SIZE) {
+    if ($archivo['size'] <= 0 || $archivo['size'] > MAX_EVENT_COVER_FILE_SIZE) {
         http_response_code(400);
-        echo json_encode(['exito' => false, 'mensaje' => 'La portada no puede superar los 10 MB.']);
+        echo json_encode(['exito' => false, 'mensaje' => 'La portada no puede superar los 20 MB.']);
         exit;
     }
 
@@ -52,12 +52,26 @@ try {
         exit;
     }
 
-    if (!is_dir(UPLOAD_DIR) && !mkdir(UPLOAD_DIR, 0775, true) && !is_dir(UPLOAD_DIR)) {
-        throw new RuntimeException('No se pudo preparar la carpeta de imágenes.');
+    if (!is_dir(UPLOAD_DIR)) {
+        try {
+            $directorioCreado = mkdir(UPLOAD_DIR, 0775, true);
+        } catch (Throwable $e) {
+            error_log('No se pudo crear el directorio de portadas: ' . UPLOAD_DIR . ' (' . $e->getMessage() . ')');
+            $directorioCreado = false;
+        }
+        if (!$directorioCreado && !is_dir(UPLOAD_DIR)) {
+            error_log('No se pudo crear el directorio de portadas: ' . UPLOAD_DIR);
+            throw new RuntimeException('Cover storage unavailable.', 503);
+        }
+    }
+    if (!is_dir(UPLOAD_DIR) || !is_writable(UPLOAD_DIR)) {
+        error_log('El directorio de portadas no existe o no tiene permisos de escritura: ' . UPLOAD_DIR);
+        throw new RuntimeException('Cover storage unavailable.', 503);
     }
     $nombre = 'cover_' . bin2hex(random_bytes(16)) . '.' . $extension;
     if (!move_uploaded_file($archivo['tmp_name'], UPLOAD_DIR . $nombre)) {
-        throw new RuntimeException('No se pudo guardar la portada.');
+        error_log('No se pudo guardar la portada en: ' . UPLOAD_DIR . $nombre);
+        throw new RuntimeException('Cover storage unavailable.', 503);
     }
 
     echo json_encode([
@@ -65,8 +79,6 @@ try {
         'mensaje' => 'Portada subida correctamente.',
         'ruta_archivo' => $nombre
     ]);
-} catch (Exception $e) {
-    error_log('Error upload_event_cover: ' . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(['exito' => false, 'mensaje' => 'No se pudo subir la imagen de portada.']);
+} catch (Throwable $e) {
+    responder_error_json($e, 'Error upload_event_cover', 'No se pudo subir la imagen de portada.');
 }

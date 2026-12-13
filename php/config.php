@@ -5,23 +5,32 @@
  * Estándar: ISO/IEC 27001 - Gestión de la Seguridad de la Información
  */
 
-// Credenciales de base de datos (en producción usar variables de entorno)
-define('DB_HOST', 'localhost');
-define('DB_NAME', 'jeni_hdz_gallery');
-define('DB_USER', 'root');
-define('DB_PASS', '');
+// En Docker, configura DB_HOST con el nombre del servicio MySQL (por ejemplo, "db").
+// Los valores predeterminados son solo para desarrollo local con XAMPP.
+define('DB_HOST', getenv('DB_HOST') ?: 'localhost');
+define('DB_NAME', getenv('DB_NAME') ?: 'jeni_hdz_gallery');
+define('DB_USER', getenv('DB_USER') ?: 'root');
+define('DB_PASS', getenv('DB_PASS') ?: '');
 define('DB_CHARSET', 'utf8mb4');
 
 // Configuración de seguridad
 define('APP_NAME', 'JENI HDZ - Fotografía Moto Velocidad');
 // Detecta http o https automáticamente (funciona en local y producción)
-define('APP_URL', (((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https')) ? 'https://' : 'http://') . $_SERVER['HTTP_HOST'] . '/PaginaWeb_Fotografa');
+$esHttps = ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https'));
+$rutaBaseAplicacion = trim((string) (getenv('APP_BASE_PATH') ?: '/JENI-HDZ'), '/');
+$rutaBaseAplicacion = $rutaBaseAplicacion === '' ? '' : '/' . $rutaBaseAplicacion;
+define('APP_BASE_PATH', $rutaBaseAplicacion);
+define('APP_URL', ($esHttps ? 'https://' : 'http://')
+    . ($_SERVER['HTTP_HOST'] ?? 'localhost')
+    . APP_BASE_PATH);
 define('WHATSAPP_NUMBER', '+573125879821'); // Número de WhatsApp de la fotógrafa
 define('SESSION_TIMEOUT', 1800); // 30 minutos de inactividad
 
 // Extensiones de archivo permitidas para subida
 define('ALLOWED_EXTENSIONS', ['jpg', 'jpeg', 'png', 'webp']);
 define('MAX_FILE_SIZE', 10 * 1024 * 1024); // 10 MB
+define('MAX_EVENT_COVER_FILE_SIZE', 20 * 1024 * 1024); // 20 MB
 
 // Carpeta de uploads
 define('UPLOAD_DIR', __DIR__ . '/../assets/uploads/');
@@ -39,10 +48,18 @@ function db_connect() {
         ];
         return new PDO($dsn, DB_USER, DB_PASS, $options);
     } catch (PDOException $e) {
-        error_log("Error de conexión DB: " . $e->getMessage());
-        http_response_code(503);
-        die("Servicio temporalmentente no disponible. Inténtelo más tarde.");
+        error_log('Error de conexión DB: ' . $e->getMessage());
+        throw new RuntimeException('Database connection unavailable.', 503, $e);
     }
+}
+
+function responder_error_json(Throwable $error, $contexto, $mensaje) {
+    error_log($contexto . ': ' . $error->getMessage());
+    if (!headers_sent()) {
+        header('Content-Type: application/json; charset=utf-8');
+    }
+    http_response_code((int) $error->getCode() === 503 ? 503 : 500);
+    echo json_encode(['exito' => false, 'mensaje' => $mensaje], JSON_UNESCAPED_UNICODE);
 }
 
 /**
@@ -134,15 +151,25 @@ function validar_token_csrf($token) {
     return isset($_SESSION['csrf_token']) && hash_equals($_SESSION['csrf_token'], $token);
 }
 
-// Iniciar sesión si no está activa
-if (session_status() === PHP_SESSION_NONE) {
-    ini_set('session.cookie_httponly', 1);
-    // Cookie segura solo si la conexión es HTTPS (local: 0, producción con SSL: 1)
-    ini_set('session.cookie_secure', (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 1 : 0);
-    ini_set('session.use_only_cookies', 1);
-    ini_set('session.cookie_path', '/'); // Cookie válida en todo el sitio
+// Configurar e iniciar la sesión una sola vez, antes de que se envíe cualquier salida.
+if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+    $cookieSecure = ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https'));
+    ini_set('session.cookie_httponly', '1');
+    ini_set('session.cookie_secure', $cookieSecure ? '1' : '0');
+    ini_set('session.use_only_cookies', '1');
+    ini_set('session.cookie_path', '/');
     ini_set('session.cookie_samesite', 'Lax');
-    session_start();
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'secure' => $cookieSecure,
+        'httponly' => true,
+        'samesite' => 'Lax'
+    ]);
+    if (!session_start()) {
+        error_log('No se pudo iniciar la sesión PHP.');
+    }
 }
 
 // Validar expiración de sesión por inactividad (SESSION_TIMEOUT)
@@ -156,4 +183,3 @@ if (!empty($_SESSION['usuario_id'])) {
         $_SESSION['ultima_actividad'] = $ahora;
     }
 }
-?>

@@ -1,11 +1,11 @@
 <?php
+require_once __DIR__ . '/config.php';
 /**
  * Editar un evento de moto velocidad
  * Solo accesible para la fotógrafa autenticada (rol fotografa/admin)
  */
-require_once 'config.php';
 
-header('Content-Type: application/json');
+header('Content-Type: application/json; charset=utf-8');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -96,10 +96,6 @@ try {
         'id' => $id_evento
     ]);
 
-} catch (Exception $e) {
-    error_log("Error edit_event: " . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(['exito' => false, 'mensaje' => 'Error al editar el evento']);
+} catch (Throwable $e) {
+    responder_error_json($e, 'Error edit_event', 'No se pudo editar el evento.');
 }
-
-?>

@@ -1,10 +1,10 @@
 <?php
+require_once __DIR__ . '/config.php';
 /**
  * Obtener carpetas de un evento o las carpetas hijas de un nivel
  * GET ?evento_id=X&tree=1&parent_id=Y → hijos inmediatos y breadcrumbs
  * GET (sin params)  → todas las subcarpetas activas con info del evento
  */
-require_once 'config.php';
 
 header('Content-Type: application/json; charset=utf-8');
 
@@ -96,10 +96,6 @@ try {
 
     echo json_encode(['exito' => true, 'subcarpetas' => $subcarpetas]);
 
-} catch (Exception $e) {
-    error_log("Error get_subcarpetas: " . $e->getMessage());
-    http_response_code(500);
-    echo json_encode(['exito' => false, 'mensaje' => 'Error al obtener subcarpetas']);
+} catch (Throwable $e) {
+    responder_error_json($e, 'Error get_subcarpetas', 'No se pudieron obtener las carpetas.');
 }
-
-?>

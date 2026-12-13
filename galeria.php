@@ -64,8 +64,16 @@ function url_imagen_portada_evento($ruta)
     if ($ruta === '') {
         return '';
     }
-    if (preg_match('~^https?://~i', $ruta) || strpos($ruta, '/') === 0) {
+    if (preg_match('~^https?://~i', $ruta)) {
         return $ruta;
+    }
+    if (strpos($ruta, '/') === 0) {
+        $rutaLocal = parse_url($ruta, PHP_URL_PATH);
+        $documentRoot = rtrim((string) ($_SERVER['DOCUMENT_ROOT'] ?? ''), '/\\');
+        return is_string($rutaLocal) && $documentRoot !== ''
+            && is_file($documentRoot . rawurldecode($rutaLocal))
+            ? $ruta
+            : '';
     }
     if (strpos($ruta, 'assets/') === 0) {
         return is_file(__DIR__ . '/' . $ruta) ? $ruta : '';
@@ -143,6 +151,6 @@ require_once __DIR__ . '/includes/header.php';
   <script src="js/gallery.js?v=13"></script>
   <script src="js/folders.js?v=2"></script>
 <?php endif; ?>
-<script src="js/events.js?v=4"></script>
+<script src="js/events.js?v=5"></script>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

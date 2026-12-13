@@ -67,13 +67,21 @@ JENI-HDZ/
    mysql -u tu_usuario -p jeni_hdz_gallery < migrations/mysql/20261212_required_photo_folders.sql
    ```
    Para despliegues Workers/D1, aplica `workers/migrations/0002_required_photo_folders.sql` después de las migraciones existentes.
-3. **Configura la conexión** en `php/config.php` (host, usuario, contraseña de BD).
-4. **Crea la carpeta de uploads** y dale permisos de escritura:
+3. **Configura el entorno PHP.** La aplicación lee `DB_HOST`, `DB_NAME`, `DB_USER` y
+   `DB_PASS` desde variables de entorno. En Docker, `DB_HOST` debe ser el nombre del
+   servicio/contenedor MySQL, no `localhost`; guarda la contraseña en la configuración
+   de secretos del despliegue y no en Git. `APP_BASE_PATH` permite establecer la ruta
+   pública de la aplicación (por defecto `/JENI-HDZ`; usa `/` si Apache sirve el sitio
+   desde la raíz). Para XAMPP local se mantienen los valores predeterminados.
+4. **Instala las extensiones PHP necesarias:** `pdo_mysql`, `fileinfo` y `gd`. GD se
+   requiere para generar la marca de agua de las fotos; los endpoints devuelven un
+   error claro si no está disponible.
+5. **Crea la carpeta de uploads** y dale permisos de escritura al usuario de Apache/PHP:
    ```bash
    mkdir -p assets/uploads
    sudo setfacl -m u:daemon:rwx assets/uploads  # Linux con XAMPP; usa el usuario de PHP/Apache de tu servidor
    ```
-5. **Accede a** `index.php` desde tu navegador.
+6. **Accede a** `index.php` desde tu navegador.
 
 ## 🧪 Prueba de subida de fotos
 

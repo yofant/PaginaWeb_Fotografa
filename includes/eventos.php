@@ -70,7 +70,7 @@
           <input type="file" id="eventoImagenPortada" name="imagen_portada" accept="image/jpeg, image/png, image/webp">
           <input type="hidden" id="eventoImagenPortadaNombre" name="imagen_portada_nombre" value="">
           <div id="vistaPreviaPortada" class="vista-previa-portada" aria-live="polite"></div>
-          <small>Formatos: JPG, PNG, WEBP. Máx. 10 MB.</small>
+          <small>Formatos: JPG, PNG, WEBP. Máx. 20 MB.</small>
         </div>
         <div class="form-group">
           <label class="checkbox-label">

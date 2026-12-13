@@ -210,8 +210,8 @@
         this.value = '';
         return;
       }
-      if (archivo.size > 10 * 1024 * 1024) {
-        mostrarMensaje(mensajeEvento, 'La imagen de portada no puede superar los 10 MB.', true);
+      if (archivo.size > 20 * 1024 * 1024) {
+        mostrarMensaje(mensajeEvento, 'La imagen de portada no puede superar los 20 MB.', true);
         this.value = '';
         return;
       }
