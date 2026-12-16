@@ -37,7 +37,14 @@
   .evento-detalle-info .section-title { font-size: 1.8rem; }
   .contacto-whatsapp-link { width: 100%; justify-content: center; }
   .galeria-acciones { opacity: 1; }
-  .galeria-item .btn-agregar { width: 44px; height: 44px; opacity: 1; }
+  .galeria-item .btn-agregar {
+    width: auto;
+    min-width: 0;
+    min-height: 44px;
+    height: auto;
+    padding: 0.35rem 0.55rem;
+    opacity: 1;
+  }
   .evento-acciones button { width: 44px; height: 44px; font-size: 1rem; opacity: 1; }
   .galeria-acciones .btn-editar-foto,
   .galeria-acciones .btn-eliminar-foto,

@@ -175,7 +175,7 @@
         : '';
       const botonAgregar = puedeAdministrarFotos()
         ? ''
-        : `<button class="btn-agregar" data-id="${foto.id}" onclick="agregarFotoDesdeGaleria(${foto.id})">+</button>`;
+        : `<button type="button" class="btn-agregar" data-id="${foto.id}" aria-label="Seleccionar foto" aria-pressed="false"><span class="btn-agregar-icono" aria-hidden="true">🛒</span><span class="btn-agregar-texto">Seleccionar foto</span></button>`;
 
       item.innerHTML = `
         ${checkboxSeleccion}
@@ -190,7 +190,18 @@
         ${botonesAdmin}
       `;
       galeriaGrid.appendChild(item);
+      const botonSeleccionFoto = item.querySelector('.btn-agregar');
+      if (botonSeleccionFoto) {
+        botonSeleccionFoto.addEventListener('click', (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          window.agregarFotoDesdeGaleria(botonSeleccionFoto.dataset.id);
+        });
+      }
     });
+    if (typeof window.actualizarEstadoBotonesGaleria === 'function') {
+      window.actualizarEstadoBotonesGaleria();
+    }
 
     // Vincular clic en la tarjeta para agregar (excepto botones de acción y checkboxes)
     galeriaGrid.querySelectorAll('.galeria-item').forEach((el) => {
@@ -333,7 +344,7 @@
   window.agregarFotoDesdeGaleria = function (id) {
     if (puedeAdministrarFotos()) return;
     const foto = fotos.find((f) => Number(f.id) === Number(id));
-    if (foto) window.agregarAlCarrito(foto);
+    if (foto) window.alternarFotoEnCarrito(foto);
   };
 
   /* ==================== Selección múltiple ==================== */

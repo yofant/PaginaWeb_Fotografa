@@ -12,10 +12,15 @@
   const vistaPrevia = document.getElementById('vistaPrevia');
   const formSubida = document.getElementById('formSubida');
   const mensajeSubida = document.getElementById('mensajeSubida');
+  const selectEvento = document.getElementById('evento_id');
+  const selectCarpeta = document.getElementById('subcarpeta_id');
+  const selectSubcarpeta = document.getElementById('subcarpeta_destino_id');
 
   const csrfToken = (typeof window.csrfToken !== 'undefined') ? window.csrfToken : (document.querySelector('meta[name="csrf-token"]') ? document.querySelector('meta[name="csrf-token"]').content : '');
 
   let archivosSeleccionados = [];
+  let carpetasEvento = [];
+  let solicitudCarpetas = 0;
 
   // Abrir selector de archivo
   if (btnSeleccionar) {
@@ -93,7 +98,8 @@
       }
 
       const eventoId = document.getElementById('evento_id').value;
-      const subcarpetaId = document.getElementById('subcarpeta_id').value;
+      const carpetaId = selectCarpeta.value;
+      const subcarpetaId = selectSubcarpeta.value || carpetaId;
       if (!eventoId || !subcarpetaId) {
         mostrarMensaje('Selecciona el evento y una carpeta de destino antes de subir fotos.', 'error');
         return;
@@ -116,6 +122,7 @@
         numero_piloto: document.getElementById('numero_piloto').value.trim(),
         fecha_foto: document.getElementById('fecha_foto').value,
         evento_id: eventoId,
+        carpeta_id: carpetaId,
         subcarpeta_id: subcarpetaId,
         precio
       };
@@ -123,6 +130,7 @@
       let exitosas = 0;
       let fallidas = 0;
       const errores = [];
+      const archivosFallidos = [];
 
       for (const archivo of archivosSeleccionados) {
         const formData = new FormData();
@@ -156,6 +164,7 @@
             exitosas++;
           } else {
             fallidas++;
+            archivosFallidos.push(archivo);
             errores.push(
               (datos && typeof datos.mensaje === 'string')
                 ? datos.mensaje
@@ -164,6 +173,7 @@
           }
         } catch (err) {
           fallidas++;
+          archivosFallidos.push(archivo);
           console.error('Error al enviar la foto:', err);
           errores.push('No se pudo conectar con el servidor. Verifica tu conexión e inténtalo de nuevo.');
         }
@@ -187,11 +197,13 @@
         if (metadatos.subcarpeta_id) paramsGaleria.set('subcarpeta_id', metadatos.subcarpeta_id);
         if (metadatos.titulo) paramsGaleria.set('texto', metadatos.titulo);
 
-        archivosSeleccionados = [];
+        archivosSeleccionados = archivosFallidos;
         renderizarPrevisualizaciones();
-        formSubida.reset();
-        document.getElementById('evento_id').dispatchEvent(new Event('change'));
-        inputArchivo.value = '';
+        if (fallidas === 0) {
+          formSubida.reset();
+          document.getElementById('evento_id').dispatchEvent(new Event('change'));
+          inputArchivo.value = '';
+        }
       }
 
       mostrarMensaje(
@@ -220,10 +232,15 @@
     setTimeout(() => { mensajeSubida.style.display = 'none'; }, 6000);
   }
 
+  function reiniciarSelector(select, mensaje, deshabilitado = true) {
+    if (!select) return;
+    select.replaceChildren(new Option(mensaje, ''));
+    select.disabled = deshabilitado;
+  }
+
   // Cargar eventos en el select
   async function cargarEventos() {
-    const select = document.getElementById('evento_id');
-    if (!select) return;
+    if (!selectEvento) return;
     try {
       const resp = await fetch('php/get_events.php', { credentials: 'same-origin' });
       const datos = await resp.json();
@@ -231,14 +248,14 @@
         datos.eventos.forEach((e) => {
           const op = document.createElement('option');
           op.value = e.id;
-          op.textContent = e.nombre + ' (' + e.fecha + ')';
-          select.appendChild(op);
+          op.textContent = e.fecha ? e.nombre + ' (' + e.fecha + ')' : e.nombre;
+          selectEvento.appendChild(op);
         });
         // Pre-seleccionar evento si viene en la URL
         const params = new URLSearchParams(window.location.search);
         const eventoId = params.get('evento_id');
         if (eventoId) {
-          select.value = eventoId;
+          selectEvento.value = eventoId;
           await cargarSubcarpetas(eventoId, params.get('subcarpeta_id') || '');
         }
       } else {
@@ -250,16 +267,16 @@
     }
   }
 
-  async function cargarSubcarpetas(eventoId, subcarpetaInicial = '') {
-    if (!selectSubcarpeta) return;
-    selectSubcarpeta.disabled = true;
-
+  async function cargarSubcarpetas(eventoId, destinoInicial = '') {
+    solicitudCarpetas++;
+    const solicitudActual = solicitudCarpetas;
+    carpetasEvento = [];
+    reiniciarSelector(selectCarpeta, eventoId ? 'Cargando carpetas...' : 'Primero selecciona un evento');
+    reiniciarSelector(selectSubcarpeta, 'Primero selecciona una carpeta');
     if (!eventoId) {
-      selectSubcarpeta.innerHTML = '<option value="">Primero selecciona un evento</option>';
       return;
     }
 
-    selectSubcarpeta.innerHTML = '<option value="">Cargando subcarpetas...</option>';
     try {
       const resp = await fetch('php/get_subcarpetas.php?evento_id=' + encodeURIComponent(eventoId), {
         credentials: 'same-origin'
@@ -269,33 +286,62 @@
         throw new Error(datos.mensaje || 'No se pudieron cargar las subcarpetas.');
       }
 
-      if (datos.subcarpetas && datos.subcarpetas.length > 0) {
-        selectSubcarpeta.innerHTML = '<option value="">Selecciona carpeta destino</option>';
-        datos.subcarpetas.forEach((subcarpeta) => {
-          const opcion = document.createElement('option');
-          opcion.value = subcarpeta.id;
-          opcion.textContent = subcarpeta.nombre;
-          selectSubcarpeta.appendChild(opcion);
-        });
-        selectSubcarpeta.disabled = false;
-        if (subcarpetaInicial) selectSubcarpeta.value = subcarpetaInicial;
-      } else {
-        selectSubcarpeta.innerHTML = '<option value="">No hay carpetas; crea una desde Galería</option>';
+      if (solicitudActual !== solicitudCarpetas) return;
+      carpetasEvento = datos.subcarpetas || [];
+      const carpetasRaiz = carpetasEvento.filter((carpeta) => carpeta.parent_id === null);
+      reiniciarSelector(
+        selectCarpeta,
+        carpetasRaiz.length ? 'Selecciona carpeta destino' : 'No hay carpetas; crea una desde Galería',
+        !carpetasRaiz.length
+      );
+      carpetasRaiz.forEach((carpeta) => {
+        selectCarpeta.add(new Option(carpeta.nombre, String(carpeta.id)));
+      });
+
+      if (carpetasRaiz.length) {
+        selectCarpeta.disabled = false;
+        const destino = carpetasEvento.find((carpeta) => String(carpeta.id) === String(destinoInicial));
+        if (destino) {
+          const carpetaRaizId = destino.parent_id === null ? destino.id : destino.parent_id;
+          selectCarpeta.value = String(carpetaRaizId);
+          await cargarSubcarpetasHijas(
+            carpetaRaizId,
+            destino.parent_id === null ? '' : destino.id
+          );
+        }
       }
     } catch (err) {
+      if (solicitudActual !== solicitudCarpetas) return;
       console.error('Error cargando subcarpetas:', err);
-      selectSubcarpeta.innerHTML = '<option value="">Error al cargar subcarpetas</option>';
+      reiniciarSelector(selectCarpeta, 'Error al cargar carpetas');
+      reiniciarSelector(selectSubcarpeta, 'Primero selecciona una carpeta');
       mostrarMensaje(err.message || 'No se pudieron cargar las subcarpetas.', 'error');
     }
   }
 
-  // Cargar subcarpetas cuando se selecciona un evento
-  const selectEvento = document.getElementById('evento_id');
-  const selectSubcarpeta = document.getElementById('subcarpeta_id');
+  async function cargarSubcarpetasHijas(carpetaId, subcarpetaInicial = '') {
+    reiniciarSelector(selectSubcarpeta, carpetaId ? 'Cargando subcarpetas...' : 'Primero selecciona una carpeta');
+    if (!carpetaId) return;
 
-  if (selectEvento && selectSubcarpeta) {
-    selectEvento.addEventListener('change', async function() {
+    const hijas = carpetasEvento.filter((carpeta) => String(carpeta.parent_id) === String(carpetaId));
+    if (!hijas.length) {
+      reiniciarSelector(selectSubcarpeta, 'Sin subcarpetas; se usará esta carpeta', true);
+      return;
+    }
+
+    reiniciarSelector(selectSubcarpeta, 'Usar carpeta principal', false);
+    hijas.forEach((carpeta) => {
+      selectSubcarpeta.add(new Option(carpeta.nombre, String(carpeta.id)));
+    });
+    if (subcarpetaInicial) selectSubcarpeta.value = String(subcarpetaInicial);
+  }
+
+  if (selectEvento && selectCarpeta && selectSubcarpeta) {
+    selectEvento.addEventListener('change', async function () {
       await cargarSubcarpetas(this.value);
+    });
+    selectCarpeta.addEventListener('change', async function () {
+      await cargarSubcarpetasHijas(this.value);
     });
   }
 

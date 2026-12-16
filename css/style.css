@@ -996,6 +996,56 @@ header.scrolled {
   background: var(--color-success);
 }
 
+.galeria-item .btn-agregar {
+  top: var(--space-3);
+  bottom: auto;
+  right: var(--space-3);
+  width: auto;
+  min-width: 0;
+  min-height: 34px;
+  height: auto;
+  padding: 0.25rem 0.4rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  border: 1px solid #fff;
+  border-radius: 999px;
+  background: #6d28d9;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1.15;
+  opacity: 1;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.galeria-item .btn-agregar:hover:not(.agregado) {
+  background: #5b21b6;
+}
+
+.galeria-item .btn-agregar:focus-visible {
+  outline: 3px solid rgba(255, 255, 255, 0.9);
+  outline-offset: 2px;
+}
+
+.galeria-item .btn-agregar.agregado {
+  background: #15803d;
+}
+
+.galeria-item .btn-agregar.agregado:hover {
+  background: #166534;
+}
+
+.btn-agregar-icono {
+  font-size: 0.7rem;
+}
+
+.btn-agregar-texto {
+  white-space: nowrap;
+}
+
 .vacio {
   text-align: center;
   padding: var(--space-14) var(--space-5);

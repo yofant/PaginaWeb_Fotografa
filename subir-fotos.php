@@ -21,7 +21,7 @@ require_once 'includes/header.php';
         <p>Arrastra tus fotos aquí</p>
         <p><span>o haz clic para seleccionar</span></p>
       </div>
-      <input type="file" id="inputArchivo" multiple accept="image/jpeg, image/png, image/webp" style="display:none;">
+      <input type="file" id="inputArchivo" multiple accept="image/*" style="display:none;">
       <button type="button" id="btnSeleccionar" class="btn btn--primary btn-subir" style="margin-bottom:var(--space-6);">Seleccionar imágenes</button>
 
       <form id="formSubida">
@@ -59,6 +59,12 @@ require_once 'includes/header.php';
             </select>
           </div>
           <div class="form-group">
+            <label for="subcarpeta_destino_id">Subcarpeta destino (opcional)</label>
+            <select id="subcarpeta_destino_id" name="subcarpeta_destino_id" disabled>
+              <option value="">Primero selecciona una carpeta</option>
+            </select>
+          </div>
+          <div class="form-group">
             <label for="precio">Precio (COP)</label>
             <input type="text" id="precio" name="precio" inputmode="numeric" data-price-input autocomplete="off" placeholder="Ej. 10.000">
           </div>
@@ -76,6 +82,6 @@ require_once 'includes/header.php';
 </section>
 
 <script>window.csrfToken = '<?php echo generar_token_csrf(); ?>';</script>
-<script src="js/upload.js?v=8"></script>
+<script src="js/upload.js?v=9"></script>
 
 <?php require_once 'includes/footer.php'; ?>

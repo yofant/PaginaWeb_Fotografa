@@ -111,7 +111,22 @@
     }
     actualizarContador();
     renderizar();
+    actualizarEstadoBotonesGaleria();
   }
+
+  function actualizarEstadoBotonesGaleria() {
+    document.querySelectorAll('.btn-agregar').forEach((boton) => {
+      const seleccionado = carrito.some((foto) => Number(foto && foto.id) === Number(boton.dataset.id));
+      boton.classList.toggle('agregado', seleccionado);
+      boton.setAttribute('aria-pressed', String(seleccionado));
+      boton.setAttribute('aria-label', seleccionado ? 'Foto seleccionada' : 'Seleccionar foto');
+      boton.innerHTML = seleccionado
+        ? '<span class="btn-agregar-icono" aria-hidden="true">✓</span><span class="btn-agregar-texto">Seleccionada</span>'
+        : '<span class="btn-agregar-icono" aria-hidden="true">🛒</span><span class="btn-agregar-texto">Seleccionar foto</span>';
+    });
+  }
+
+  window.actualizarEstadoBotonesGaleria = actualizarEstadoBotonesGaleria;
 
   function actualizarContador() {
     if (contadorCarrito) {
@@ -237,18 +252,26 @@
       if (errorFinalizarCompra) errorFinalizarCompra.hidden = true;
       if (errorCarrito) errorCarrito.hidden = true;
       guardar();
-      const btn = document.querySelector('.btn-agregar[data-id="' + foto.id + '"]');
-      if (btn) {
-        btn.classList.add('agregado');
-        btn.textContent = '✓';
-        setTimeout(() => {
-          btn.classList.remove('agregado');
-          btn.textContent = '+';
-        }, 1200);
-      }
     } else {
       alert('Esta foto ya está en su selección.');
     }
+  };
+
+  window.alternarFotoEnCarrito = function (foto) {
+    if (!obtenerIdFoto(foto) || obtenerPrecio(foto) === null) {
+      mostrarErrorFinalizarCompra('No se pudo actualizar la selección porque los datos o el precio de la foto no son válidos.');
+      return;
+    }
+
+    const indice = carrito.findIndex((item) => Number(item && item.id) === Number(foto.id));
+    if (indice >= 0) {
+      carrito.splice(indice, 1);
+    } else {
+      carrito.push(foto);
+      if (errorFinalizarCompra) errorFinalizarCompra.hidden = true;
+      if (errorCarrito) errorCarrito.hidden = true;
+    }
+    guardar();
   };
 
   window.eliminarDelCarrito = function (index) {
@@ -483,6 +506,7 @@
   // Inicializar
   actualizarContador();
   renderizar();
+  actualizarEstadoBotonesGaleria();
   if (errorInicialCarrito) mostrarErrorFinalizarCompra(errorInicialCarrito);
   if (carrito.length > 0) {
     sincronizarPreciosCarrito().catch((error) => {

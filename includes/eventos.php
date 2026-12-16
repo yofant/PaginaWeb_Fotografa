@@ -94,7 +94,7 @@
       <form id="formAgregarFotoEvento">
         <input type="hidden" id="fotoEventoId" name="evento_id">
         <input type="hidden" id="fotoSubcarpetaId" name="subcarpeta_id">
-        <div class="form-group"><label for="agregarFotoArchivo">Seleccionar imagen</label><input type="file" id="agregarFotoArchivo" name="foto" accept="image/jpeg, image/png, image/webp" required></div>
+        <div class="form-group"><label for="agregarFotoArchivo">Seleccionar imágenes</label><input type="file" id="agregarFotoArchivo" name="foto[]" accept="image/*" multiple required></div>
         <div class="form-group"><label for="agregarFotoTitulo">Título de la foto</label><input type="text" id="agregarFotoTitulo" name="titulo" required placeholder="Título de la foto"></div>
         <div class="form-group"><label for="agregarFotoDescripcion">Descripción</label><textarea id="agregarFotoDescripcion" name="descripcion" rows="2" placeholder="Describe la foto..."></textarea></div>
         <div class="form-group"><label for="agregarFotoColor">Color predominante</label><input type="text" id="agregarFotoColor" name="color_predominante" placeholder="Ej: Rojo, Negro"></div>
@@ -105,7 +105,7 @@
         <div id="mensajeAgregarFoto" class="alerta" style="display:none;" role="alert"></div>
         <div class="modal-botones">
           <button type="button" id="btnCancelarAgregarFoto" class="btn btn--ghost">Cancelar</button>
-          <button type="submit" class="btn btn--primary">Subir foto al evento</button>
+          <button type="submit" class="btn btn--primary">Subir fotos al evento</button>
         </div>
       </form>
     </div>

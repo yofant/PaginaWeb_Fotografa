@@ -307,34 +307,62 @@
       event.preventDefault();
       const boton = this.querySelector('button[type="submit"]');
       const textoOriginal = boton.textContent;
-      const archivo = document.getElementById('agregarFotoArchivo').files[0];
-      if (!archivo) {
-        mostrarMensaje(mensajeAgregarFoto, 'Selecciona una imagen.', true);
+      const inputFotos = document.getElementById('agregarFotoArchivo');
+      const archivos = Array.from(inputFotos.files || []);
+      if (!archivos.length) {
+        mostrarMensaje(mensajeAgregarFoto, 'Selecciona al menos una imagen.', true);
         return;
       }
 
-      const formData = new FormData();
-      formData.append('foto', archivo);
-      formData.append('evento_id', document.getElementById('fotoEventoId').value);
-      formData.append('subcarpeta_id', document.getElementById('fotoSubcarpetaId').value);
-      formData.append('titulo', document.getElementById('agregarFotoTitulo').value.trim());
-      formData.append('descripcion', document.getElementById('agregarFotoDescripcion').value);
-      formData.append('color_predominante', document.getElementById('agregarFotoColor').value);
-      formData.append('numero_moto', document.getElementById('agregarFotoNumeroMoto').value);
-      formData.append('numero_piloto', document.getElementById('agregarFotoNumeroPiloto').value);
-      formData.append('fecha_foto', document.getElementById('agregarFotoFecha').value);
+      const formatosPermitidos = ['jpg', 'jpeg', 'png', 'webp'];
+      const noPermitidos = archivos.filter((archivo) => {
+        const extension = archivo.name.split('.').pop().toLowerCase();
+        return !formatosPermitidos.includes(extension)
+          || (archivo.type && !['image/jpeg', 'image/png', 'image/webp'].includes(archivo.type));
+      });
+      if (noPermitidos.length) {
+        mostrarMensaje(mensajeAgregarFoto, 'Solo se aceptan fotos JPG, PNG o WEBP.', true);
+        return;
+      }
+
+      const excedidos = archivos.filter((archivo) => archivo.size > 10 * 1024 * 1024);
+      if (excedidos.length) {
+        mostrarMensaje(mensajeAgregarFoto, 'Cada foto debe pesar máximo 10 MB.', true);
+        return;
+      }
+
       const precio = window.PriceUtils.parse(document.getElementById('agregarFotoPrecio').value || '0');
       if (precio === null) {
         mostrarMensaje(mensajeAgregarFoto, 'Ingresa un precio válido usando solo números y separadores de miles.', true);
         return;
       }
-      formData.append('precio', String(precio));
-      formData.append('csrf_token', csrfToken);
 
+      const metadatos = {
+        evento_id: document.getElementById('fotoEventoId').value,
+        subcarpeta_id: document.getElementById('fotoSubcarpetaId').value,
+        titulo: document.getElementById('agregarFotoTitulo').value.trim(),
+        descripcion: document.getElementById('agregarFotoDescripcion').value,
+        color_predominante: document.getElementById('agregarFotoColor').value,
+        numero_moto: document.getElementById('agregarFotoNumeroMoto').value,
+        numero_piloto: document.getElementById('agregarFotoNumeroPiloto').value,
+        fecha_foto: document.getElementById('agregarFotoFecha').value,
+        precio: String(precio)
+      };
       boton.disabled = true;
-      boton.textContent = 'Subiendo...';
+      boton.textContent = `Subiendo 0/${archivos.length}...`;
       ocultarMensaje(mensajeAgregarFoto);
-      try {
+      let completadas = 0;
+      let exitosas = 0;
+      const errores = [];
+
+      async function subirArchivo(archivo) {
+        const formData = new FormData();
+        formData.append('foto', archivo);
+        Object.entries(metadatos)
+          .filter(([campo]) => campo !== 'titulo')
+          .forEach(([campo, valor]) => formData.append(campo, valor));
+        formData.append('titulo', metadatos.titulo || archivo.name);
+        formData.append('csrf_token', csrfToken);
         const respuesta = await fetch('php/upload.php', {
           method: 'POST',
           body: formData,
@@ -342,12 +370,41 @@
         });
         const resultado = await respuesta.json();
         if (!respuesta.ok || !resultado.exito) {
-          throw new Error(resultado.mensaje || 'No se pudo subir la foto.');
+          throw new Error(resultado.mensaje || `Error HTTP ${respuesta.status}`);
         }
-        window.location.reload();
-      } catch (error) {
-        console.error('Error al subir foto del evento:', error);
-        mostrarMensaje(mensajeAgregarFoto, error.message || 'Error de conexión al subir la foto.', true);
+      }
+
+      let siguienteArchivo = 0;
+      async function procesarCola() {
+        while (siguienteArchivo < archivos.length) {
+          const indice = siguienteArchivo++;
+          const archivo = archivos[indice];
+          try {
+            await subirArchivo(archivo);
+            exitosas++;
+          } catch (error) {
+            errores.push(`${archivo.name}: ${error.message || 'No se pudo subir.'}`);
+          } finally {
+            completadas++;
+            boton.textContent = `Subiendo ${completadas}/${archivos.length}...`;
+          }
+        }
+      }
+
+      try {
+        await Promise.all(
+          Array.from({ length: Math.min(3, archivos.length) }, () => procesarCola())
+        );
+        const fallidas = archivos.length - exitosas;
+        const detalle = errores.length ? ` ${errores[0]}` : '';
+        mostrarMensaje(
+          mensajeAgregarFoto,
+          `${exitosas} de ${archivos.length} foto(s) subida(s).${detalle}`,
+          fallidas > 0
+        );
+        if (exitosas > 0) {
+          window.setTimeout(() => window.location.reload(), 1200);
+        }
       } finally {
         boton.disabled = false;
         boton.textContent = textoOriginal;
