@@ -94,7 +94,16 @@
       <form id="formAgregarFotoEvento">
         <input type="hidden" id="fotoEventoId" name="evento_id">
         <input type="hidden" id="fotoSubcarpetaId" name="subcarpeta_id">
-        <div class="form-group"><label for="agregarFotoArchivo">Seleccionar imágenes</label><input type="file" id="agregarFotoArchivo" name="foto[]" accept="image/*" multiple required></div>
+        <div class="form-group">
+          <label>Selecciona fotos desde</label>
+          <div class="selector-origen-fotos__botones">
+            <button type="button" id="btnAgregarFotoGaleria" class="btn btn--primary">Galería</button>
+            <button type="button" id="btnAgregarFotoArchivos" class="btn btn--ghost">Archivos</button>
+          </div>
+          <input type="file" id="agregarFotoArchivoGaleria" name="foto[]" accept="image/*" multiple hidden>
+          <input type="file" id="agregarFotoArchivoArchivos" name="foto[]" accept="*/*" multiple hidden>
+          <p id="resumenArchivosEvento" class="selector-origen-fotos__resumen" aria-live="polite">Aún no has seleccionado fotos.</p>
+        </div>
         <div class="form-group"><label for="agregarFotoTitulo">Título de la foto</label><input type="text" id="agregarFotoTitulo" name="titulo" required placeholder="Título de la foto"></div>
         <div class="form-group"><label for="agregarFotoDescripcion">Descripción</label><textarea id="agregarFotoDescripcion" name="descripcion" rows="2" placeholder="Describe la foto..."></textarea></div>
         <div class="form-group"><label for="agregarFotoColor">Color predominante</label><input type="text" id="agregarFotoColor" name="color_predominante" placeholder="Ej: Rojo, Negro"></div>

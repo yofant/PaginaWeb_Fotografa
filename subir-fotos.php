@@ -19,10 +19,14 @@ require_once 'includes/header.php';
     <div class="subida-area">
       <div class="drop-zone" id="dropZone">
         <p>Arrastra tus fotos aquí</p>
-        <p><span>o haz clic para seleccionar</span></p>
+        <p><span>Elige desde Galería o Archivos con los botones</span></p>
       </div>
-      <input type="file" id="inputArchivo" multiple accept="image/*" style="display:none;">
-      <button type="button" id="btnSeleccionar" class="btn btn--primary btn-subir" style="margin-bottom:var(--space-6);">Seleccionar imágenes</button>
+      <input type="file" id="inputArchivoGaleria" accept="image/*" multiple hidden>
+      <input type="file" id="inputArchivoArchivos" accept="*/*" multiple hidden>
+      <div class="selector-origen-fotos">
+        <button type="button" id="btnSeleccionar" class="btn btn--primary">Elegir de Galería</button>
+        <button type="button" id="btnSeleccionarArchivos" class="btn btn--ghost">Elegir desde Archivos</button>
+      </div>
 
       <form id="formSubida">
         <div class="campos-foto">
@@ -82,6 +86,6 @@ require_once 'includes/header.php';
 </section>
 
 <script>window.csrfToken = '<?php echo generar_token_csrf(); ?>';</script>
-<script src="js/upload.js?v=9"></script>
+<script src="js/upload.js?v=12"></script>
 
 <?php require_once 'includes/footer.php'; ?>

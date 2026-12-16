@@ -14,6 +14,11 @@
   const modalAgregarFoto = document.getElementById('modalAgregarFotoEvento');
   const formAgregarFoto = document.getElementById('formAgregarFotoEvento');
   const mensajeAgregarFoto = document.getElementById('mensajeAgregarFoto');
+  const inputFotosGaleria = document.getElementById('agregarFotoArchivoGaleria');
+  const inputFotosArchivos = document.getElementById('agregarFotoArchivoArchivos');
+  const resumenArchivosEvento = document.getElementById('resumenArchivosEvento');
+  const btnAgregarFotoGaleria = document.getElementById('btnAgregarFotoGaleria');
+  const btnAgregarFotoArchivos = document.getElementById('btnAgregarFotoArchivos');
   let coverUploadRequest = 0;
   let coverUploading = false;
   let previewObjectUrl = '';
@@ -32,6 +37,31 @@
     elemento.textContent = '';
     elemento.style.display = 'none';
   }
+
+  function obtenerArchivosEvento() {
+    return [
+      ...Array.from(inputFotosGaleria ? inputFotosGaleria.files : []),
+      ...Array.from(inputFotosArchivos ? inputFotosArchivos.files : [])
+    ];
+  }
+
+  function actualizarResumenArchivosEvento() {
+    if (!resumenArchivosEvento) return;
+    const cantidad = obtenerArchivosEvento().length;
+    resumenArchivosEvento.textContent = cantidad
+      ? `${cantidad} foto(s) seleccionada(s).`
+      : 'Aún no has seleccionado fotos.';
+  }
+
+  if (btnAgregarFotoGaleria && inputFotosGaleria) {
+    btnAgregarFotoGaleria.addEventListener('click', () => inputFotosGaleria.click());
+  }
+  if (btnAgregarFotoArchivos && inputFotosArchivos) {
+    btnAgregarFotoArchivos.addEventListener('click', () => inputFotosArchivos.click());
+  }
+  [inputFotosGaleria, inputFotosArchivos].forEach((input) => {
+    if (input) input.addEventListener('change', actualizarResumenArchivosEvento);
+  });
 
   function urlFoto(ruta) {
     const valor = String(ruta || '').trim().replace(/\\/g, '/');
@@ -184,6 +214,7 @@
       event.preventDefault();
       event.stopPropagation();
       formAgregarFoto.reset();
+      actualizarResumenArchivosEvento();
       document.getElementById('fotoEventoId').value = agregarFoto.dataset.id;
       document.getElementById('fotoSubcarpetaId').value = agregarFoto.dataset.subcarpetaId || '';
       document.getElementById('tituloModalAgregarFoto').textContent = 'Agregar foto al evento #' + agregarFoto.dataset.id;
@@ -307,8 +338,7 @@
       event.preventDefault();
       const boton = this.querySelector('button[type="submit"]');
       const textoOriginal = boton.textContent;
-      const inputFotos = document.getElementById('agregarFotoArchivo');
-      const archivos = Array.from(inputFotos.files || []);
+      const archivos = obtenerArchivosEvento();
       if (!archivos.length) {
         mostrarMensaje(mensajeAgregarFoto, 'Selecciona al menos una imagen.', true);
         return;
@@ -317,8 +347,7 @@
       const formatosPermitidos = ['jpg', 'jpeg', 'png', 'webp'];
       const noPermitidos = archivos.filter((archivo) => {
         const extension = archivo.name.split('.').pop().toLowerCase();
-        return !formatosPermitidos.includes(extension)
-          || (archivo.type && !['image/jpeg', 'image/png', 'image/webp'].includes(archivo.type));
+        return !formatosPermitidos.includes(extension);
       });
       if (noPermitidos.length) {
         mostrarMensaje(mensajeAgregarFoto, 'Solo se aceptan fotos JPG, PNG o WEBP.', true);

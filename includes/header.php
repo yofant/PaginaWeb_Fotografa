@@ -36,7 +36,7 @@ header('Expires: 0');
   <!-- Favicon (SVG inline) -->
   <link rel="icon" type="image/svg+xml" href="<?php echo htmlspecialchars(APP_BASE_PATH . '/favicon.svg'); ?>">
   <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏍️</text></svg>">
-  <link rel="stylesheet" href="css/style.css?v=15">
+  <link rel="stylesheet" href="css/style.css?v=17">
   <link rel="stylesheet" href="css/responsive.css?v=6">
   <script src="js/price.js?v=1"></script>
   <noscript><div class="alerta alerta-error">JavaScript es requerido para usar esta página.</div></noscript>

@@ -151,6 +151,6 @@ require_once __DIR__ . '/includes/header.php';
   <script src="js/gallery.js?v=16"></script>
   <script src="js/folders.js?v=2"></script>
 <?php endif; ?>
-<script src="js/events.js?v=6"></script>
+<script src="js/events.js?v=9"></script>
 
 <?php require_once __DIR__ . '/includes/footer.php'; ?>

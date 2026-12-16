@@ -7,8 +7,10 @@
   'use strict';
 
   const dropZone = document.getElementById('dropZone');
-  const inputArchivo = document.getElementById('inputArchivo');
+  const inputArchivoGaleria = document.getElementById('inputArchivoGaleria');
+  const inputArchivoArchivos = document.getElementById('inputArchivoArchivos');
   const btnSeleccionar = document.getElementById('btnSeleccionar');
+  const btnSeleccionarArchivos = document.getElementById('btnSeleccionarArchivos');
   const vistaPrevia = document.getElementById('vistaPrevia');
   const formSubida = document.getElementById('formSubida');
   const mensajeSubida = document.getElementById('mensajeSubida');
@@ -19,19 +21,23 @@
   const csrfToken = (typeof window.csrfToken !== 'undefined') ? window.csrfToken : (document.querySelector('meta[name="csrf-token"]') ? document.querySelector('meta[name="csrf-token"]').content : '');
 
   let archivosSeleccionados = [];
+  let urlsPrevisualizacion = [];
   let carpetasEvento = [];
   let solicitudCarpetas = 0;
 
-  // Abrir selector de archivo
-  if (btnSeleccionar) {
-    btnSeleccionar.addEventListener('click', () => inputArchivo.click());
+  if (btnSeleccionar && inputArchivoGaleria) {
+    btnSeleccionar.addEventListener('click', () => inputArchivoGaleria.click());
   }
-
-  if (inputArchivo) {
-    inputArchivo.addEventListener('change', function () {
+  if (btnSeleccionarArchivos && inputArchivoArchivos) {
+    btnSeleccionarArchivos.addEventListener('click', () => inputArchivoArchivos.click());
+  }
+  [inputArchivoGaleria, inputArchivoArchivos].forEach((input) => {
+    if (!input) return;
+    input.addEventListener('change', function () {
       manejarArchivos(this.files);
+      this.value = '';
     });
-  }
+  });
 
   // Drag & drop
   if (dropZone) {
@@ -53,25 +59,39 @@
       manejarArchivos(e.dataTransfer.files);
     });
 
-    dropZone.addEventListener('click', () => inputArchivo.click());
+    dropZone.addEventListener('click', () => inputArchivoGaleria && inputArchivoGaleria.click());
   }
 
   function manejarArchivos(files) {
-    const nuevos = Array.from(files).filter((f) => {
+    const seleccionados = Array.from(files);
+    const formatosPermitidos = ['jpg', 'jpeg', 'png', 'webp'];
+    const nuevos = seleccionados.filter((f) => {
       const ext = f.name.split('.').pop().toLowerCase();
-      return ['jpg', 'jpeg', 'png', 'webp'].includes(ext);
+      return formatosPermitidos.includes(ext);
     });
 
+    const omitidos = seleccionados.length - nuevos.length;
+    if (omitidos > 0) {
+      mostrarMensaje(
+        `${omitidos} archivo(s) omitido(s). Solo se aceptan JPG, PNG y WEBP.`,
+        'error'
+      );
+    }
+
+    if (!nuevos.length) return;
     archivosSeleccionados = [...archivosSeleccionados, ...nuevos];
     renderizarPrevisualizaciones();
   }
 
   function renderizarPrevisualizaciones() {
     if (!vistaPrevia) return;
+    urlsPrevisualizacion.forEach((url) => URL.revokeObjectURL(url));
+    urlsPrevisualizacion = [];
     vistaPrevia.innerHTML = '';
 
     archivosSeleccionados.forEach((archivo, index) => {
       const url = URL.createObjectURL(archivo);
+      urlsPrevisualizacion.push(url);
       const div = document.createElement('div');
       div.className = 'miniatura-subida';
       div.innerHTML = `
@@ -202,7 +222,8 @@
         if (fallidas === 0) {
           formSubida.reset();
           document.getElementById('evento_id').dispatchEvent(new Event('change'));
-          inputArchivo.value = '';
+          inputArchivoGaleria.value = '';
+          inputArchivoArchivos.value = '';
         }
       }
 
