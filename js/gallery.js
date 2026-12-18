@@ -176,6 +176,9 @@
       const botonAgregar = puedeAdministrarFotos()
         ? ''
         : `<button type="button" class="btn-agregar" data-id="${foto.id}" aria-label="Seleccionar foto" aria-pressed="false"><span class="btn-agregar-icono" aria-hidden="true">🛒</span><span class="btn-agregar-texto">Seleccionar foto</span></button>`;
+      const botonVer = puedeAdministrarFotos()
+        ? ''
+        : `<button type="button" class="btn-ver-foto" data-id="${foto.id}" aria-label="Ver foto ampliada"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3" stroke="currentColor" stroke-width="2"/><path d="m15.5 15.5 4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Ver</span></button>`;
 
       item.innerHTML = `
         ${checkboxSeleccion}
@@ -186,10 +189,19 @@
           <small>Moto #${escapeHtml(foto.numero_moto || '-')} | Piloto #${escapeHtml(foto.numero_piloto || '-')} | ${escapeHtml(foto.fecha_foto || '-')}</small>
           ${nombreOriginal ? '<br><small style="opacity:0.7; font-size:0.75rem;">&#128206; ' + escapeHtml(nombreOriginal) + '</small>' : ''}
         </div>
+        ${botonVer}
         ${botonAgregar}
         ${botonesAdmin}
       `;
       galeriaGrid.appendChild(item);
+      const botonVerFoto = item.querySelector('.btn-ver-foto');
+      if (botonVerFoto) {
+        botonVerFoto.addEventListener('click', (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          abrirLightbox(Number(botonVerFoto.dataset.id));
+        });
+      }
       const botonSeleccionFoto = item.querySelector('.btn-agregar');
       if (botonSeleccionFoto) {
         botonSeleccionFoto.addEventListener('click', (event) => {

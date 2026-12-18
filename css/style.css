@@ -1046,6 +1046,44 @@ header.scrolled {
   white-space: nowrap;
 }
 
+.galeria-item .btn-ver-foto {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 34px;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid #fff;
+  border-radius: 999px;
+  background: rgba(15, 15, 15, 0.82);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.galeria-item .btn-ver-foto:hover,
+.galeria-item .btn-ver-foto:focus-visible {
+  background: var(--color-primary);
+}
+
+.galeria-item .btn-ver-foto:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.galeria-item .btn-ver-foto svg {
+  width: 0.9rem;
+  height: 0.9rem;
+  flex: 0 0 auto;
+}
+
 .vacio {
   text-align: center;
   padding: var(--space-14) var(--space-5);

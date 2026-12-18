@@ -148,7 +148,7 @@ require_once __DIR__ . '/includes/header.php';
 <?php endif; ?>
 
 <?php if ($evento): ?>
-  <script src="js/gallery.js?v=16"></script>
+  <script src="js/gallery.js?v=17"></script>
   <script src="js/folders.js?v=2"></script>
 <?php endif; ?>
 <script src="js/events.js?v=9"></script>
